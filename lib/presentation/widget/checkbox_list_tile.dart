@@ -3,12 +3,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:icoc/core/helpers/language_display_helper.dart';
 
 class MyCheckboxListTile extends StatefulWidget {
   @override
   final ValueKey key;
   final String label;
-  final Color color;
   final Widget? trailingIcon;
   final Function callback;
   final Map<String, dynamic> allLanguages;
@@ -21,8 +21,7 @@ class MyCheckboxListTile extends StatefulWidget {
       required this.key,
       this.trailingIcon,
       this.onlyOneActiveLangAllowed = false,
-      required this.callback,
-      required this.color});
+      required this.callback});
 
   @override
   State<MyCheckboxListTile> createState() => _MyCheckboxListTileState();
@@ -48,13 +47,12 @@ class _MyCheckboxListTileState extends State<MyCheckboxListTile> {
   @override
   Widget build(BuildContext context) {
     return CheckboxListTile(
-        activeColor: widget.color,
         key: widget.key,
         controlAffinity: ListTileControlAffinity.leading,
-        title: Text(widget.label.tr(),
-            style: Theme.of(context).textTheme.titleLarge!),
+        title: Text(LanguageDisplayHelper.translatedDisplayName(widget.label),
+            style: Theme.of(context).textTheme.bodyLarge),
         value: _localLanguages[widget.label],
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+        contentPadding: EdgeInsets.zero,
         secondary: widget.trailingIcon,
         onChanged: (val) {
           if (val != null) {

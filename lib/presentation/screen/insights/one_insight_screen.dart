@@ -2,10 +2,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:icoc/core/helpers/insights_share_helper.dart';
 import 'package:icoc/core/helpers/app_toast.dart';
 import 'package:icoc/core/helpers/youtube_thumbnail_helper.dart';
 import 'package:icoc/core/user_state/insights_interaction_local_store.dart';
-import 'package:icoc/domain/model/insights/insight_comment.dart';
 import 'package:icoc/domain/model/insights/post.dart';
 import 'package:icoc/domain/model/insights/post_type.dart';
 import 'package:icoc/injection.dart';
@@ -18,6 +18,7 @@ import 'package:icoc/presentation/bloc/insights_comments/insights_comments_state
 import 'package:icoc/presentation/screen/insights/widget/insight_comment_input.dart';
 import 'package:icoc/presentation/screen/insights/widget/insight_comments_section.dart';
 import 'package:icoc/presentation/screen/insights/widget/insight_feed_item.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:icoc/presentation/widget/custom_refresh_indicator.dart';
 import 'package:icoc/presentation/widget/youtube_video_player_screen.dart';
 
@@ -38,11 +39,16 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
   bool _attemptedLangActivation = false;
   bool _attemptedSinglePostRefresh = false;
   String? _lastSubmittedCommentId;
-
   @override
   void initState() {
     super.initState();
     _ensureInsightsLoaded();
+    context.read<InsightsBloc>().state.maybeWhen(
+          loaded: (_, __, ___, ____, _____, ______, _______) => context
+              .read<InsightsBloc>()
+              .add(const InsightsEvent.screenOpened()),
+          orElse: () {},
+        );
   }
 
   @override
@@ -55,21 +61,24 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Insights'.tr()),
+        title: SectionTitle('Insights'.tr()),
         centerTitle: true,
-        actions: [],
       ),
       body: BlocConsumer<InsightsBloc, InsightsState>(
         listener: (BuildContext context, InsightsState state) {
           state.maybeWhen(
             loaded: (
-              List<Post> _,
+              List<Post> posts,
               List<String> __,
               Map<String, bool> ___,
               Set<String> ____,
               Set<String> _____,
+              int ______,
               String? actionMessage,
             ) {
+              context
+                  .read<InsightsBloc>()
+                  .add(const InsightsEvent.screenOpened());
               if (actionMessage != null && actionMessage.isNotEmpty) {
                 AppToast.show(
                   context,
@@ -93,7 +102,8 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
                 Map<String, bool> ___,
                 Set<String> likedPostIds,
                 Set<String> ____,
-                String? _____,
+                int _____,
+                String? ______,
               ) =>
                   likedPostIds,
               orElse: () =>
@@ -106,7 +116,8 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
                 Map<String, bool> ___,
                 Set<String> ____,
                 Set<String> busyPostIds,
-                String? _____,
+                int _____,
+                String? ______,
               ) =>
                   busyPostIds,
               orElse: () => <String>{},
@@ -143,17 +154,18 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
               Map<String, bool> selectedLanguages,
               Set<String> _,
               Set<String> __,
-              String? ___,
+              int ___,
+              String? ____,
             ) {
               _maybeActivateLanguage(selectedLanguages, availableLanguages);
               _maybeRefreshSinglePost(posts);
               return CustomRefreshIndicator(
                 onRefresh: _refresh,
-                child: const Center(
+                child: Center(
                   child: Padding(
-                    padding: EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(24),
                     child: Text(
-                      'Post is not available in the current feed yet.',
+                      'notFound'.tr(),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -166,223 +178,13 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
     );
   }
 
-  String _formatDate(DateTime dateTime) {
-    final DateTime local = dateTime.toLocal();
-    return '${local.year.toString().padLeft(4, '0')}-'
-        '${local.month.toString().padLeft(2, '0')}-'
-        '${local.day.toString().padLeft(2, '0')}';
-  }
-
   void _openCommentsBottomSheet(BuildContext context, Post post) {
-    if (_commentsBloc == null) {
-      _ensureCommentsBloc(post.id);
-    }
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (BuildContext modalContext) {
-        final ThemeData theme = Theme.of(modalContext);
-        return DraggableScrollableSheet(
-          expand: false,
-          minChildSize: 0.5,
-          initialChildSize: 0.5,
-          maxChildSize: 0.95,
-          builder: (BuildContext sheetContext, ScrollController controller) {
-            final EdgeInsets viewInsets = MediaQuery.viewInsetsOf(sheetContext);
-            return Padding(
-              padding: EdgeInsets.only(bottom: viewInsets.bottom),
-              child: BlocProvider<InsightsCommentsBloc>.value(
-                value: _commentsBloc!,
-                child: SafeArea(
-                  top: false,
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Container(
-                          width: 36,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.outlineVariant,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            Text(
-                              'comments_title'.tr(),
-                              style: theme.textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                            const Spacer(),
-                            IconButton(
-                              onPressed: () => modalContext
-                                  .read<InsightsCommentsBloc>()
-                                  .add(InsightsCommentsEvent.refresh(post.id)),
-                              icon: const Icon(Icons.refresh_rounded),
-                              tooltip: 'comments_refresh'.tr(),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: BlocBuilder<InsightsCommentsBloc,
-                            InsightsCommentsState>(
-                          builder: (BuildContext context,
-                              InsightsCommentsState state) {
-                            return state.maybeWhen(
-                              initial: () => const Center(
-                                  child: CircularProgressIndicator.adaptive()),
-                              loading: () => const Center(
-                                  child: CircularProgressIndicator.adaptive()),
-                              error: (String message) => Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      message,
-                                      textAlign: TextAlign.center,
-                                      style:
-                                          theme.textTheme.bodyMedium?.copyWith(
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    FilledButton.icon(
-                                      onPressed: () => context
-                                          .read<InsightsCommentsBloc>()
-                                          .add(InsightsCommentsEvent.refresh(
-                                              post.id)),
-                                      icon: const Icon(Icons.refresh),
-                                      label: Text('comments_retry'.tr()),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              loaded: (
-                                String _postId,
-                                List<InsightComment> comments,
-                                bool isSubmitting,
-                                String? actionMessage,
-                                String? lastSubmittedCommentId,
-                              ) {
-                                if (comments.isEmpty) {
-                                  return ListView(
-                                    controller: controller,
-                                    padding: const EdgeInsets.fromLTRB(
-                                      16,
-                                      12,
-                                      16,
-                                      16,
-                                    ),
-                                    children: [
-                                      Text(
-                                        'comments_empty'.tr(),
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                          color: theme
-                                              .colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                }
-
-                                return ListView.separated(
-                                  controller: controller,
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    12,
-                                    16,
-                                    16,
-                                  ),
-                                  itemCount: comments.length,
-                                  separatorBuilder: (_, __) =>
-                                      const SizedBox(height: 12),
-                                  itemBuilder:
-                                      (BuildContext context, int index) {
-                                    final InsightComment comment =
-                                        comments[index];
-                                    return Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        RichText(
-                                          text: TextSpan(
-                                            style: theme.textTheme.bodyMedium,
-                                            children: [
-                                              TextSpan(
-                                                text: '${comment.displayName} ',
-                                                style: const TextStyle(
-                                                    fontWeight:
-                                                        FontWeight.w700),
-                                              ),
-                                              TextSpan(text: comment.text),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          _formatDate(comment.createdAt),
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                            color: theme
-                                                .colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    );
-                                  },
-                                );
-                              },
-                              orElse: () => const SizedBox.shrink(),
-                            );
-                          },
-                        ),
-                      ),
-                      if (post.allowComments)
-                        BlocBuilder<InsightsCommentsBloc,
-                            InsightsCommentsState>(
-                          builder: (BuildContext context,
-                              InsightsCommentsState state) {
-                            final bool isSubmitting = state.maybeWhen(
-                              loaded: (
-                                String _postId,
-                                List<InsightComment> _comments,
-                                bool isSubmitting,
-                                String? _actionMessage,
-                                String? _lastSubmittedCommentId,
-                              ) =>
-                                  isSubmitting,
-                              orElse: () => false,
-                            );
-                            return InsightCommentInput(
-                              isSubmitting: isSubmitting,
-                              onSubmit: (String text) => _submitComment(
-                                modalContext,
-                                post.id,
-                                text,
-                              ),
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
+    _ensureCommentsBloc(post.id);
+    showInsightComments(
+      context,
+      bloc: _commentsBloc!,
+      postId: post.id,
+      onSubmit: (sheet, text) => _submitComment(sheet, post.id, text),
     );
   }
 
@@ -453,12 +255,22 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
 
   Post? _resolvePost(
     List<Post> posts, [
-    List<String>? _availableLanguages,
-    Map<String, bool>? _selectedLanguages,
-    Set<String>? _likedPostIds,
-    Set<String>? _busyPostIds,
-    String? _actionMessage,
+    List<String>? availableLanguages,
+    Map<String, bool>? selectedLanguages,
+    Set<String>? likedPostIds,
+    Set<String>? busyPostIds,
+    int? unreadCount,
+    String? actionMessage,
   ]) {
+    assert(() {
+      availableLanguages;
+      selectedLanguages;
+      likedPostIds;
+      busyPostIds;
+      unreadCount;
+      actionMessage;
+      return true;
+    }());
     if (widget.post != null) {
       return posts.firstWhere(
         (Post item) => item.id == widget.post!.id,
@@ -487,14 +299,10 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
       value: _commentsBloc!,
       child: BlocConsumer<InsightsCommentsBloc, InsightsCommentsState>(
         listener: (BuildContext context, InsightsCommentsState state) {
-          state.maybeWhen(
-            loaded: (
-              String _postId,
-              List<dynamic> _comments,
-              bool _isSubmitting,
-              String? actionMessage,
-              String? lastSubmittedCommentId,
-            ) {
+          state.mapOrNull(
+            loaded: (value) {
+              final actionMessage = value.actionMessage;
+              final lastSubmittedCommentId = value.lastSubmittedCommentId;
               if (actionMessage != null && actionMessage.isNotEmpty) {
                 AppToast.show(
                   context,
@@ -510,36 +318,11 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
                     .add(InsightsEvent.refreshSinglePost(post.id));
               }
             },
-            orElse: () {},
           );
         },
         builder: (BuildContext context, InsightsCommentsState commentsState) {
-          final List<InsightComment> comments = commentsState.maybeWhen(
-            loaded: (
-              String _postId,
-              List<InsightComment> comments,
-              bool _isSubmitting,
-              String? _actionMessage,
-              String? _lastSubmittedCommentId,
-            ) =>
-                comments,
-            orElse: () => const <InsightComment>[],
-          );
-          final bool isSubmitting = commentsState.maybeWhen(
-            loaded: (
-              String _postId,
-              List<dynamic> _comments,
-              bool isSubmitting,
-              String? _actionMessage,
-              String? _lastSubmittedCommentId,
-            ) =>
-                isSubmitting,
-            orElse: () => false,
-          );
-          final bool isLoading = commentsState.maybeWhen(
-            initial: () => true,
-            loading: () => true,
-            error: (_) => true,
+          final isSubmitting = commentsState.maybeMap(
+            loaded: (value) => value.isSubmitting,
             orElse: () => false,
           );
 
@@ -572,10 +355,9 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
                         showCommentPreview: false,
                       ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+                        padding: const EdgeInsets.only(top: 8, bottom: 20),
                         child: InsightCommentsSection(
-                          comments: comments,
-                          isLoading: isLoading,
+                          state: commentsState,
                           onRetry: () => context
                               .read<InsightsCommentsBloc>()
                               .add(InsightsCommentsEvent.refresh(post.id)),
@@ -613,7 +395,7 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
     String postId,
     String text,
   ) async {
-    final String? displayName = await _ensureDisplayName(context);
+    final String? displayName = await ensureInsightDisplayName(context);
     if (displayName == null || displayName.isEmpty) {
       return;
     }
@@ -624,52 +406,6 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
         displayName: displayName,
       ),
     );
-  }
-
-  Future<String?> _ensureDisplayName(BuildContext context) async {
-    final InsightsInteractionLocalStore localStore =
-        getIt<InsightsInteractionLocalStore>();
-    final String? cached = localStore.getDisplayName();
-    if (cached != null && cached.isNotEmpty) {
-      return cached;
-    }
-
-    final TextEditingController controller = TextEditingController();
-    final String? result = await showDialog<String>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: const Text('Your name'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              hintText: 'Enter your name',
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(controller.text.trim());
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
-    );
-    controller.dispose();
-    if (result == null || result.trim().isEmpty) {
-      return null;
-    }
-    final String trimmedResult = result.trim();
-    await localStore.saveDisplayName(trimmedResult);
-    return trimmedResult;
   }
 
   Future<void> _sharePost(Post post) async {
@@ -698,26 +434,6 @@ class _OneInsightScreenState extends State<OneInsightScreen> {
   }
 
   String _buildShareContent(Post post) {
-    final StringBuffer buffer = StringBuffer(post.content?.trim() ?? '');
-    final String? videoId = YoutubeThumbnailHelper.resolveVideoId(
-      youtubeId: post.youtubeId,
-      articleUrl: post.articleUrl,
-    );
-    final String? shareUrl = switch (post.type) {
-      PostType.video => (post.articleUrl ?? '').trim().isNotEmpty
-          ? post.articleUrl!.trim()
-          : (videoId != null
-              ? 'https://www.youtube.com/watch?v=$videoId'
-              : null),
-      PostType.image => post.primaryMediaUrl,
-      PostType.text => null,
-    };
-    if (shareUrl != null && shareUrl.isNotEmpty) {
-      if (buffer.isNotEmpty) {
-        buffer.writeln();
-      }
-      buffer.write(shareUrl);
-    }
-    return buffer.toString().trim();
+    return InsightsShareHelper.buildShareContent(post);
   }
 }

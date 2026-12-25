@@ -5,9 +5,8 @@ import 'package:flutter_svg/svg.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
-import 'package:icoc/presentation/widget/custom_button.dart';
-
 import 'package:icoc/core/constants.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 
 class ShareAppScreen extends StatefulWidget {
   const ShareAppScreen({super.key});
@@ -19,147 +18,114 @@ class ShareAppScreen extends StatefulWidget {
 class _ShareAppScreenState extends State<ShareAppScreen> {
   @override
   void initState() {
-    FirebaseAnalytics.instance.logScreenView(screenName: 'Share app screen');
     super.initState();
+    FirebaseAnalytics.instance.logScreenView(screenName: 'Share app screen');
   }
 
-  bool _isGoogleOpened = false;
-  bool _isIosOpened = false;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        title: Text('Share this app'.tr()),
+        title: SectionTitle('Share this app'.tr(), compact: true),
         centerTitle: true,
-        // leading: IconButton(
-        //   icon: Icon(Icons.arrow_back),
-        //   onPressed: () => Navigator.pop(context),
-        // ),
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              _shareCard(context, appUrlPlayMarket,
-                  'assets/images/logo-google-play.svg', 'google_play'),
-              const SizedBox(
-                height: 16,
-              ),
-              _shareCard(context, appUrlAppStore,
-                  'assets/images/appStoreIcon.svg', 'app_store',
-                  appStore: 'App Store'),
-              const SizedBox(
-                height: 200,
-              ),
-            ],
-          ),
+      body: const SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(16),
+          child: Column(children: [
+            _StoreLink(
+                name: 'Google Play',
+                url: appUrlPlayMarket,
+                image: 'assets/images/logo-google-play.svg'),
+            Divider(height: 40),
+            _StoreLink(
+                name: 'App Store',
+                url: appUrlAppStore,
+                image: 'assets/images/appStoreIcon.svg'),
+          ]),
         ),
       ),
     );
   }
+}
 
-  Column _shareCard(BuildContext ct, String link, String image, String store,
-      {String? appStore}) {
+class _StoreLink extends StatefulWidget {
+  const _StoreLink(
+      {required this.name, required this.url, required this.image});
+  final String name;
+  final String url;
+  final String image;
+  @override
+  State<_StoreLink> createState() => _StoreLinkState();
+}
+
+class _StoreLinkState extends State<_StoreLink> {
+  bool _showCode = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Column(
-              children: [
-                Container(
-                  height: 150,
-                  width: 150,
-                  padding: appStore != null
-                      ? const EdgeInsets.all(12)
-                      : EdgeInsets.zero,
-                  child: SvgPicture.asset(
-                    image,
-                  ),
-                ),
-                Text(
-                  appStore ?? '',
-                  style: TextStyle(
-                      fontSize: 24,
-                      color: Theme.of(ct).disabledColor,
-                      fontWeight: FontWeight.w600),
-                )
-              ],
+            Container(
+              height: 64,
+              width: 64,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                  color: Colors.white, borderRadius: BorderRadius.circular(14)),
+              child: SvgPicture.asset(widget.image),
             ),
-            const SizedBox(
-              width: 6,
-            ),
-            Column(
+            const SizedBox(width: 14),
+            Expanded(
+                child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                //
-                Container(
-                  width: MediaQuery.of(context).size.width - 200,
-                  child: Column(
-                    children: [
-                      Text(
-                        link,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.blueAccent),
-                      ),
-                      const SizedBox(
-                        height: 8,
-                      ),
-                      CustomButton(
-                          onPressed: () =>
-                              SharePlus.instance.share(ShareParams(text: link)),
-                          color: ScreenColors.general,
-                          child: FittedBox(
-                            child: Text(
-                              'Share link'.tr(),
-                              style: const TextStyle(color: Colors.white),
-                            ),
-                          )),
-                      const SizedBox(
-                        height: 8,
-                      ),
-                      CustomButton(
-                          onPressed: () => setState(() {
-                                if (store == 'google_play') {
-                                  _isGoogleOpened = !_isGoogleOpened;
-                                }
-                                if (store == 'app_store') {
-                                  _isIosOpened = !_isIosOpened;
-                                }
-                              }),
-                          color: ScreenColors.general,
-                          child: Text(
-                            'QR code'.tr(),
-                            style: const TextStyle(color: Colors.white),
-                          )),
-                    ],
-                  ),
-                ),
+                Text(widget.name,
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(widget.url,
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ],
-            )
+            )),
           ],
         ),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 800),
-          height: store == 'google_play'
-              ? _isGoogleOpened
-                  ? MediaQuery.of(context).size.width - 32
-                  : 0
-              : _isIosOpened
-                  ? MediaQuery.of(context).size.width - 32
-                  : 0,
-          width: double.maxFinite,
-          margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          padding: const EdgeInsets.all(8),
-          curve: Curves.fastOutSlowIn,
-          child: Center(
-            child: QrImageView(
-              backgroundColor: Colors.white,
-              data: link,
-            ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: () =>
+              SharePlus.instance.share(ShareParams(text: widget.url)),
+          icon: const Icon(Icons.share_outlined, size: 20),
+          label: Text('Share link'.tr(), textAlign: TextAlign.center),
+        ),
+        Semantics(
+          expanded: _showCode,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _showCode = !_showCode),
+            icon: const Icon(Icons.qr_code_rounded),
+            label: Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(child: Text('QR code'.tr())),
+              Icon(_showCode ? Icons.expand_less : Icons.expand_more),
+            ]),
           ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          child: _showCode
+              ? Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 280),
+                    child: QrImageView(
+                      data: widget.url,
+                      backgroundColor: Colors.white,
+                      padding: const EdgeInsets.all(24),
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
         ),
       ],
     );

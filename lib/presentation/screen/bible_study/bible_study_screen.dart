@@ -6,17 +6,17 @@ import 'package:go_router/go_router.dart';
 import 'package:icoc/core/constants.dart';
 import 'package:icoc/core/user_languages.dart';
 import 'package:icoc/domain/data_sources/local/local_cache.dart';
-import 'package:icoc/core/helpers/handle_divider_color.dart';
 import 'package:icoc/domain/model/bible_study/bible_study.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/bible_study_bloc/bible_study_bloc.dart';
 import 'package:icoc/presentation/screen/bible_study/widget/bottom_sheet_bible_study_filter.dart';
 import 'package:icoc/core/routes/app_routes.dart';
 import 'package:icoc/presentation/widget/animated_filter_button.dart';
-import 'package:icoc/presentation/widget/animation_wrapper.dart';
+import 'package:icoc/presentation/widget/section_list_tile.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:icoc/presentation/widget/custom_refresh_indicator.dart';
 import 'package:icoc/presentation/widget/error_text_on_screen.dart';
-import 'package:icoc/presentation/widget/modal_bottom_sheet.dart';
+import 'package:icoc/presentation/widget/language_filter_sheet.dart';
 import 'package:icoc/presentation/widget/no_content_warning.dart';
 
 class BibleStudyScreen extends StatefulWidget {
@@ -34,6 +34,11 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
   void initState() {
     showTooltip();
     FirebaseAnalytics.instance.logScreenView(screenName: 'Bible Study');
+    // Fire for re-entry when topics are already loaded
+    getIt<BibleStudyBloc>().state.maybeWhen(
+          success: (_, __, ___, ____) => _notifyScreenOpened(),
+          orElse: () {},
+        );
     super.initState();
   }
 
@@ -45,7 +50,11 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: _buildAppbar(),
-      body: BlocBuilder<BibleStudyBloc, BibleStudyState>(
+      body: BlocConsumer<BibleStudyBloc, BibleStudyState>(
+        listenWhen: (prev, curr) =>
+            prev is! GetBibleStudyListSuccessState &&
+            curr is GetBibleStudyListSuccessState,
+        listener: (context, state) => _notifyScreenOpened(),
         builder: (context, state) {
           return state.when(
             initial: () {
@@ -61,7 +70,9 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
 
               return const NoContentWarning();
             },
-            success: (topics) => _buildBody(topics),
+            success: (topics, unreadCount, newTopicIds, newLessonIds) =>
+                _buildBody(topics,
+                    newTopicIds: newTopicIds, newLessonIds: newLessonIds),
             error: (message) => RefreshIndicator.adaptive(
               onRefresh: _getBibleStudyList,
               child: ListView(
@@ -78,9 +89,7 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
 
   AppBar _buildAppbar() {
     return AppBar(
-      title: Text(
-        'drawer_first_principles'.tr(),
-      ),
+      title: SectionTitle('drawer_first_principles'.tr()),
       centerTitle: true,
       actions: [
         Stack(
@@ -99,12 +108,12 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
               ),
             ),
             AnimatedFilterIconButton(
+                tooltip: 'Filter languages'.tr(),
                 shouldAnimate: StorageKeys.shouldBibleStudyFilterAnimate,
                 onTap: () => _showLangFilter(context),
                 shouldAnimateForever: getIt<BibleStudyUserLanguagesHandler>()
                     .getActiveLanguages()
                     .isEmpty,
-                color: ScreenColors.bibleStudy,
                 primaryLanguage: getIt<BibleStudyUserLanguagesHandler>()
                     .getActiveLanguages()
                     .firstOrNull),
@@ -114,67 +123,43 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
     );
   }
 
-  Future<dynamic> _showLangFilter(BuildContext context) {
-    return showModalBottomSheet(
-      scrollControlDisabledMaxHeightRatio: 2,
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext context) {
-        return ModalBottomSheet(
-          height: MediaQuery.of(context).size.height / 1.5,
-          blurBackground: false,
-          child: const BottomSheetBibleStudyFilter(),
-        );
-      },
-    );
-  }
+  Future<void> _showLangFilter(BuildContext context) =>
+      showLanguageFilter(context, const BottomSheetBibleStudyFilter());
 
-  Widget _buildBody(List<BibleStudy> topics) {
+  Widget _buildBody(
+    List<BibleStudy> topics, {
+    Set<int> newTopicIds = const {},
+    Set<int> newLessonIds = const {},
+  }) {
+    final sorted = newTopicIds.isEmpty
+        ? topics
+        : [
+            ...topics.where((t) => newTopicIds.contains(t.id)),
+            ...topics.where((t) => !newTopicIds.contains(t.id)),
+          ];
     return RefreshIndicator.adaptive(
       onRefresh: () => _getBibleStudyList(),
       child: topics.isNotEmpty
-          ? ListView.builder(
-              cacheExtent: 0,
-              itemCount: topics.length,
-              itemBuilder: (context, index) {
-                return AnimationWrapper(
-                  child: Column(
-                    children: [
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Container(
-                          width: 40,
-                        ),
-                        title: Text(
-                          topics[index].topic,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 3,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium!
-                              .copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(
-                          topics[index].subtopic,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 3,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        trailing: const Icon(Icons.arrow_forward_ios),
-                        onTap: () => context.go(
-                          '/$BIBLE_STUDY/$ONE_TOPIC_SCREEN/${topics[index].id}',
-                        ),
-                      ),
-                      Divider(
-                        indent: 50,
-                        color: getDividerColor(index),
-                        thickness: 1.2,
-                      ),
-                    ],
-                  ),
-                );
-              },
-            )
+          ? SafeArea(
+              top: false,
+              child: ListView.builder(
+                cacheExtent: 0,
+                itemCount: sorted.length,
+                itemBuilder: (context, index) {
+                  final topic = sorted[index];
+                  return SectionListTile(
+                    title: topic.topic,
+                    subtitle: topic.subtopic,
+                    icon: Icons.menu_book_outlined,
+                    isNew: newTopicIds.contains(topic.id),
+                    onTap: () {
+                      getIt<BibleStudyBloc>()
+                          .add(BibleStudyEvent.topicOpened(topic.id));
+                      context.go('/$BIBLE_STUDY/$ONE_TOPIC_SCREEN/${topic.id}');
+                    },
+                  );
+                },
+              ))
           : const NoContentWarning(),
     );
   }
@@ -197,5 +182,9 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
       getIt<LocalCache>()
           .saveDouble(StorageKeys.shouldShowTooltip, tooltipShown + 1);
     }
+  }
+
+  void _notifyScreenOpened() {
+    getIt<BibleStudyBloc>().add(const BibleStudyEvent.screenOpened());
   }
 }

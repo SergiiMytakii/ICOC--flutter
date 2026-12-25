@@ -1,5 +1,7 @@
 {
   
+      "Comics": "Tegneserier",
+      "Church contacts": "Kontaktinfo for menigheter",
       "Feedbacks": "Tilbakemeldinger",
       "Sort articles descending": "Sorter artikler synkende",
       "Sort articles ascending": "Sorter artikler stigende",
@@ -13,6 +15,7 @@
       "internal": "Intern appfeil. Vennligst prøv igjen senere. Hvis feilen vedvarer, vennligst kontakt utvikleren.",
   
       "Question:": "Spørsmål:",
+      "Open in browser": "Åpne i nettleseren",
       "Open": "Åpne", 
       "Answer:": "Svar:",
       "Date:": "Dato:",
@@ -54,6 +57,7 @@
     "bg": "Bulgarsk",
     "it": "Italiensk",
     "lv": "Latvisk",
+    "hu": "Ungarsk",
     "lt": "Litauisk",
     "no": "Norsk",
     "pl": "Polsk",
@@ -166,10 +170,29 @@
   "chords": "Akkorder",
   "Language": "Språk",
   "Primary": "Primær",
+  "insights_no_liked_title": "Ingen likte innlegg ennå",
+  "insights_no_liked_subtitle": "Trykk på hjertet under et innlegg for å se det her.",
+  "insights_show_all_posts": "Vis alle innlegg",
+  "insights_show_liked_only": "Bare likte innlegg",
+  "insights_like": "Lik",
+  "insights_unlike": "Fjern likerklikk",
+  "insights_mute": "Slå av lyden",
+  "insights_unmute": "Slå på lyden",
+  "insights_play": "Spill av",
+  "insights_playing": "Spilles av",
+  "insights_ready": "Klar",
+  "comments_title": "Kommentarer",
+  "comments_refresh": "Oppdater",
+  "comments_retry": "Prøv igjen",
+  "comments_empty": "Ingen kommentarer ennå",
+  "comments_input_hint": "Skriv en kommentar…",
   "Insights": "Innsikt",
-  "Coming soon": "🚧 Kommer snart"
-
-  }
-  
-,
-"notification_choose_topics": "Velg hvilke emner du vil motta varsler for"
+  "Coming soon": "🚧 Kommer snart",
+  "feedback_write": "Skriv en anmeldelse",
+  "notifications_off": "Varsler er slått av",
+  "notifications_system_path": "For å slå dem på, åpne telefonens innstillinger → Apper → ICOC → Varsler.",
+  "push_permission_reminder_open_settings": "Åpne innstillinger",
+  "notification_unread": "Ulest",
+  "notification_read": "Lest",
+  "notification_choose_topics": "Velg hvilke emner du vil motta varsler for"
+}

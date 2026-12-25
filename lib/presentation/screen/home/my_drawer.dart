@@ -22,10 +22,7 @@ class AnimatedDrawerItem extends StatelessWidget {
     return SlideTransition(
       position: animation,
       child: ListTile(
-        leading: Icon(
-          icon,
-          color: Colors.white,
-        ),
+        leading: Icon(icon, color: Colors.white),
         title: Text(
           title,
           style: Theme.of(context)
@@ -50,15 +47,20 @@ class MyDrawer extends StatefulWidget {
 }
 
 class _MyDrawerState extends State<MyDrawer> {
-  late Animation<Offset> animation;
-  final double itemSlideDuration = 0.2; //
-  late List<Animation<Offset>> itemAnimations;
+  static const _items = [
+    (icon: Icons.info, title: 'Terms of Use', route: TERMS_OF_USE),
+    (icon: Icons.share, title: 'drawer_share_app', route: SHARE_APP_SCREEN),
+    (icon: Icons.info, title: 'drawer_about_app', route: ABOUT_APP_SCREEN),
+    (icon: Icons.settings, title: 'drawer_settings', route: SETTINGS),
+  ];
 
-  static const double itemDelayFactor = 0.2;
+  late final List<Animation<Offset>> itemAnimations;
+
   @override
   void initState() {
+    super.initState();
     itemAnimations = List.generate(
-      4,
+      _items.length,
       (index) => Tween<Offset>(
         begin: const Offset(-1, 0),
         end: const Offset(0, 0),
@@ -66,8 +68,8 @@ class _MyDrawerState extends State<MyDrawer> {
         CurvedAnimation(
           parent: widget.animationController,
           curve: Interval(
-            index * itemDelayFactor, // Delay each item by a factor of its index
-            (index + 1) * itemDelayFactor, // Ensures they don't overlap
+            index / _items.length,
+            (index + 1) / _items.length,
             curve: Curves.easeInOut,
           ),
         ),
@@ -75,35 +77,11 @@ class _MyDrawerState extends State<MyDrawer> {
     );
 
     widget.animationController.forward();
-    super.initState();
   }
 
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> drawerItems = [
-      {
-        'icon': Icons.info,
-        'title': 'Terms of Use'.tr(context: context),
-        'route': TERMS_OF_USE,
-      },
-      {
-        'icon': Icons.share,
-        'title': 'drawer_share_app'.tr(context: context),
-        'route': SHARE_APP_SCREEN,
-      },
-      {
-        'icon': Icons.info,
-        'title': 'drawer_about_app'.tr(context: context),
-        'route': ABOUT_APP_SCREEN,
-      },
-      {
-        'icon': Icons.settings,
-        'title': 'drawer_settings'.tr(context: context),
-        'route': SETTINGS,
-      },
-    ];
-
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.only(top: 60),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         IconButton(
@@ -113,11 +91,12 @@ class _MyDrawerState extends State<MyDrawer> {
             widget.isDrawerOpenNotifier.value = false;
           }),
         ),
-        ...List.generate(drawerItems.length, (index) {
+        ...List.generate(_items.length, (index) {
+          final item = _items[index];
           return AnimatedDrawerItem(
-              icon: drawerItems[index]['icon'] as IconData,
-              title: drawerItems[index]['title'].toString(),
-              route: drawerItems[index]['route'].toString(),
+              icon: item.icon,
+              title: item.title.tr(context: context),
+              route: item.route,
               animation: itemAnimations[index]);
         }),
       ]),

@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:flutter/material.dart';
 
 class ModalBottomSheet extends StatelessWidget {
@@ -20,7 +19,7 @@ class ModalBottomSheet extends StatelessWidget {
           : ImageFilter.blur(),
       child: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).canvasColor,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           borderRadius: Platform.isIOS
               ? const BorderRadius.only(
                   topRight: Radius.circular(25),
@@ -40,7 +39,7 @@ class ModalBottomSheet extends StatelessWidget {
                     height: 6,
                     width: 50,
                     decoration: BoxDecoration(
-                        color: AdaptiveTheme.of(context).theme.dividerColor,
+                        color: Theme.of(context).colorScheme.outline,
                         borderRadius: BorderRadius.circular(25)),
                   ),
                 ],

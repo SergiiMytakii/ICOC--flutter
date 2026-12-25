@@ -1,4 +1,6 @@
 {
+  "Comics": "Komiksi",
+  "Church contacts": "Draudžu kontakti",
   "Feedbacks": "Paldies!",
     "Sort articles descending": "Kārtot rakstus dilstošā secībā",
     "Sort articles ascending": "Kārtot rakstus augošā secībā",
@@ -12,6 +14,7 @@
     "internal": "Iekšēja lietotnes kļūda. Lūdzu, mēģiniet vēlreiz vēlāk. Ja kļūda atkārtojas, lūdzu, sazinieties ar izstrādātāju.",
   
   "Question:": "Jautājums:",
+    "Open in browser": "Atvērt pārlūkā",
     "Open": "Atvērt",
   "Answer:": "Atbilde:",
   "Date:": "Datums:",
@@ -54,6 +57,7 @@
     "bg": "Bulgāru",
     "it": "Itāļu",
     "lv": "Latviešu",
+    "hu": "Ungāru",
     "lt": "Lietuviešu",
     "no": "Norvēģu",
     "pl": "Poļu",
@@ -166,10 +170,29 @@
   "chords": "Akordi",
   "Language": "Valoda",
   "Primary": "Primārā",
+  "insights_no_liked_title": "Vēl nav ierakstu, kas patīk",
+  "insights_no_liked_subtitle": "Pieskarieties sirdij zem ieraksta, lai to redzētu šeit.",
+  "insights_show_all_posts": "Rādīt visus ierakstus",
+  "insights_show_liked_only": "Tikai tie, kas patīk",
+  "insights_like": "Patīk",
+  "insights_unlike": "Noņemt atzīmi Patīk",
+  "insights_mute": "Izslēgt skaņu",
+  "insights_unmute": "Ieslēgt skaņu",
+  "insights_play": "Atskaņot",
+  "insights_playing": "Tiek atskaņots",
+  "insights_ready": "Gatavs",
+  "comments_title": "Komentāri",
+  "comments_refresh": "Atsvaidzināt",
+  "comments_retry": "Mēģināt vēlreiz",
+  "comments_empty": "Vēl nav komentāru",
+  "comments_input_hint": "Pievienojiet komentāru…",
   "Insights": "Atziņas",
-  "Coming soon": "🚧 Drīzumā"
-
-    }
-  
-,
-"notification_choose_topics": "Izvēlieties tēmas, par kurām vēlaties saņemt paziņojumus"
+  "Coming soon": "🚧 Drīzumā",
+  "feedback_write": "Rakstīt atsauksmi",
+  "notifications_off": "Paziņojumi ir izslēgti",
+  "notifications_system_path": "Lai tos ieslēgtu, atveriet tālruņa iestatījumus → Lietotnes → ICOC → Paziņojumi.",
+  "push_permission_reminder_open_settings": "Atvērt iestatījumus",
+  "notification_unread": "Nelasīts",
+  "notification_read": "Izlasīts",
+  "notification_choose_topics": "Izvēlieties tēmas, par kurām vēlaties saņemt paziņojumus"
+}

@@ -1,4 +1,3 @@
-import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
@@ -6,19 +5,19 @@ import 'package:icoc/domain/data_sources/local/local_cache.dart';
 import 'package:icoc/injection.dart';
 
 class AnimatedFilterIconButton extends StatefulWidget {
-  final Function onTap;
-  final Color color;
+  final VoidCallback onTap;
   final String shouldAnimate;
   final bool shouldAnimateForever;
   final String? primaryLanguage;
+  final String? tooltip;
 
   const AnimatedFilterIconButton(
       {super.key,
       required this.onTap,
-      required this.color,
       required this.shouldAnimate,
       this.shouldAnimateForever = false,
-      this.primaryLanguage});
+      this.primaryLanguage,
+      this.tooltip});
 
   @override
   State<AnimatedFilterIconButton> createState() =>
@@ -28,9 +27,7 @@ class AnimatedFilterIconButton extends StatefulWidget {
 class _AnimatedFilterIconButtonState extends State<AnimatedFilterIconButton>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  bool shouldAnimate = false;
 
-  @override
   @override
   void initState() {
     super.initState();
@@ -41,8 +38,9 @@ class _AnimatedFilterIconButtonState extends State<AnimatedFilterIconButton>
     _initAnimation();
   }
 
-  Future<void> _initAnimation() async {
-    shouldAnimate = getIt<LocalCache>().getBool(widget.shouldAnimate) ?? true;
+  void _initAnimation() {
+    final shouldAnimate =
+        getIt<LocalCache>().getBool(widget.shouldAnimate) ?? true;
     if (shouldAnimate || widget.shouldAnimateForever) {
       _controller.repeat(reverse: true);
     }
@@ -50,42 +48,32 @@ class _AnimatedFilterIconButtonState extends State<AnimatedFilterIconButton>
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final tint = ColorTween(begin: colors.primary, end: colors.onSurface);
+    final tooltip = widget.tooltip ?? 'icon_button_actions_app_bar_filter'.tr();
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final double scaleFactor =
-            1.0 + 0.3 * _controller.value; // Adjust the pulsing factor
+        final color = tint.evaluate(_controller);
 
         return Transform.scale(
-          scale: scaleFactor,
+          scale: 1.0 + 0.3 * _controller.value,
           child: IconButton(
-            icon: Row(children: [
+            icon: Row(mainAxisSize: MainAxisSize.min, children: [
               if (widget.primaryLanguage != null)
                 Text(
                   widget.primaryLanguage!,
                   style: TextStyle(
                     fontSize: 22,
-                    color: ColorTween(
-                            begin: AdaptiveTheme.of(context)
-                                .theme
-                                .colorScheme
-                                .onSurface,
-                            end: widget.color)
-                        .evaluate(_controller),
+                    color: color,
                   ),
                 ),
               Icon(
                 Icons.filter_alt_outlined,
-                color: ColorTween(
-                        begin: AdaptiveTheme.of(context)
-                            .theme
-                            .colorScheme
-                            .onSurface,
-                        end: widget.color)
-                    .evaluate(_controller),
+                color: color,
               ),
             ]),
-            tooltip: 'icon_button_actions_app_bar_filter'.tr(),
+            tooltip: tooltip,
             onPressed: () {
               _controller.animateBack(0);
               getIt<LocalCache>().saveBool(widget.shouldAnimate, false);

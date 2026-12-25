@@ -1,5 +1,7 @@
 { 
   
+   "Comics": "Benzi desenate",
+   "Church contacts": "Contactele bisericilor",
    "Feedbacks": "Feedbackuri",
     "Sort articles descending": "Sortează articolele descrescător",
     "Sort articles ascending": "Sortează articolele crescător",
@@ -13,6 +15,7 @@
     "internal": "Eroare internă a aplicației. Vă rugăm să încercați din nou mai târziu. Dacă eroarea persistă, vă rugăm să contactați dezvoltatorul.",
   
   "Question:": "Întrebare:",
+  "Open in browser": "Deschide în browser",
   "Open": "Deschide",   
   "Answer:": "Răspuns:",
   "Date:": "Data:",
@@ -52,6 +55,7 @@
     "bg": "Bulgară",
     "it": "Italiană",
     "lv": "Letonă",
+    "hu": "Maghiară",
     "lt": "Lituanian",
     "no": "Norvegian",
     "pl": "Poloneză",
@@ -164,11 +168,29 @@
   "chords": "Acorduri",
   "Language": "Limba",
   "Primary": "Principal",
+  "insights_no_liked_title": "Nu ai apreciat încă nicio postare",
+  "insights_no_liked_subtitle": "Apasă pe inima de sub o postare pentru a o vedea aici.",
+  "insights_show_all_posts": "Arată toate postările",
+  "insights_show_liked_only": "Doar postările apreciate",
+  "insights_like": "Îmi place",
+  "insights_unlike": "Nu-mi mai place",
+  "insights_mute": "Oprește sunetul",
+  "insights_unmute": "Pornește sunetul",
+  "insights_play": "Redă",
+  "insights_playing": "Se redă",
+  "insights_ready": "Gata",
+  "comments_title": "Comentarii",
+  "comments_refresh": "Actualizează",
+  "comments_retry": "Reîncearcă",
+  "comments_empty": "Încă nu există comentarii",
+  "comments_input_hint": "Adaugă un comentariu…",
   "Insights": "Perspective",
-  "Coming soon": "🚧 În curând"
-
-  
-  }
-  
-,
-"notification_choose_topics": "Alegeți pentru ce subiecte doriți notificări"
+  "Coming soon": "🚧 În curând",
+  "feedback_write": "Scrie o recenzie",
+  "notifications_off": "Notificările sunt dezactivate",
+  "notifications_system_path": "Pentru a le activa, deschide setările telefonului → Aplicații → ICOC → Notificări.",
+  "push_permission_reminder_open_settings": "Deschide setările",
+  "notification_unread": "Necitit",
+  "notification_read": "Citit",
+  "notification_choose_topics": "Alegeți pentru ce subiecte doriți notificări"
+}

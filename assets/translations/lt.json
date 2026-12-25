@@ -1,5 +1,7 @@
 {
   
+    "Comics": "Komiksai",
+    "Church contacts": "Bažnyčių kontaktai",
     "Feedbacks": "Atsiliepimai",
     "Sort articles descending": "Rūšiuoti straipsnius mažėjančia tvarka",
     "Sort articles ascending": "Rūšiuoti straipsnius didėjančia tvarka",
@@ -13,6 +15,7 @@
     "internal": "Vidinė programos klaida. Bandykite dar kartą vėliau. Jei klaida išlieka, susisiekite su kūrėju.",
   
   "Question:": "Klausimas:",
+    "Open in browser": "Atidaryti naršyklėje",
     "Open": "Atverti",
   "Answer:": "Atsakymas:",
   "Date:": "Data:",
@@ -55,6 +58,7 @@
     "bg": "Bulgarijos",
     "it": "Italijos",
     "lv": "Latvijos",
+    "hu": "Vengrų",
     "lt": "Lietuvos",
     "no": "Norvegijos",
     "pl": "Lenkijos",
@@ -167,10 +171,29 @@
   "chords": "Akordai",
   "Language": "Kalba",
   "Primary": "Pagrindinė",
+  "insights_no_liked_title": "Dar nėra patikusių įrašų",
+  "insights_no_liked_subtitle": "Palieskite širdelę po įrašu, kad jį matytumėte čia.",
+  "insights_show_all_posts": "Rodyti visus įrašus",
+  "insights_show_liked_only": "Tik patikę įrašai",
+  "insights_like": "Patinka",
+  "insights_unlike": "Nebepatinka",
+  "insights_mute": "Išjungti garsą",
+  "insights_unmute": "Įjungti garsą",
+  "insights_play": "Leisti",
+  "insights_playing": "Atkuriama",
+  "insights_ready": "Paruošta",
+  "comments_title": "Komentarai",
+  "comments_refresh": "Atnaujinti",
+  "comments_retry": "Bandyti dar kartą",
+  "comments_empty": "Komentarų dar nėra",
+  "comments_input_hint": "Rašykite komentarą…",
   "Insights": "Įžvalgos",
-  "Coming soon": "🚧 Netrukus"
-
-  }
-  
-,
-"notification_choose_topics": "Pasirinkite temas, apie kurias norite gauti pranešimus"
+  "Coming soon": "🚧 Netrukus",
+  "feedback_write": "Rašyti atsiliepimą",
+  "notifications_off": "Pranešimai išjungti",
+  "notifications_system_path": "Norėdami juos įjungti, atverkite telefono nustatymus → Programos → ICOC → Pranešimai.",
+  "push_permission_reminder_open_settings": "Atverti nustatymus",
+  "notification_unread": "Neskaityta",
+  "notification_read": "Perskaityta",
+  "notification_choose_topics": "Pasirinkite temas, apie kurias norite gauti pranešimus"
+}

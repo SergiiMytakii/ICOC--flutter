@@ -1,5 +1,7 @@
 { 
   
+    "Comics": "Serier",
+    "Church contacts": "Församlingarnas kontaktuppgifter",
     "Feedbacks": "Feedback",
     "Sort articles descending": "Sortera artiklar fallande",
     "Sort articles ascending": "Sortera artiklar stigande",
@@ -13,6 +15,7 @@
       "internal": "Internt appfel. Försök igen senare. Om felet kvarstår, vänligen kontakta utvecklaren.",
   
     "Question:": "Fråga:",
+    "Open in browser": "Öppna i webbläsaren",
     "Open": "Öppna",   
     "Answer:": "Svar:",
     "Date:": "Datum:",
@@ -56,6 +59,7 @@
     "bg": "Bulgariska",
     "it": "Italienska",
     "lv": "Lettiska",
+    "hu": "Ungerska",
     "lt": "Litauiska",
     "no": "Norska",
     "pl": "Polska",
@@ -168,10 +172,29 @@
   "chords": "Ackord",
   "Language": "Språk",
   "Primary": "Primär",
+  "insights_no_liked_title": "Inga gillade inlägg ännu",
+  "insights_no_liked_subtitle": "Tryck på hjärtat under ett inlägg för att se det här.",
+  "insights_show_all_posts": "Visa alla inlägg",
+  "insights_show_liked_only": "Endast gillade inlägg",
+  "insights_like": "Gilla",
+  "insights_unlike": "Sluta gilla",
+  "insights_mute": "Stäng av ljudet",
+  "insights_unmute": "Slå på ljudet",
+  "insights_play": "Spela upp",
+  "insights_playing": "Spelas upp",
+  "insights_ready": "Klar",
+  "comments_title": "Kommentarer",
+  "comments_refresh": "Uppdatera",
+  "comments_retry": "Försök igen",
+  "comments_empty": "Inga kommentarer ännu",
+  "comments_input_hint": "Skriv en kommentar…",
   "Insights": "Insikter",
-  "Coming soon": "🚧 Kommer snart"
-
-  }
-  
-,
-"notification_choose_topics": "Välj vilka ämnen du vill få aviseringar för"
+  "Coming soon": "🚧 Kommer snart",
+  "feedback_write": "Skriv ett omdöme",
+  "notifications_off": "Aviseringar är avstängda",
+  "notifications_system_path": "För att slå på dem, öppna telefonens inställningar → Appar → ICOC → Aviseringar.",
+  "push_permission_reminder_open_settings": "Öppna inställningar",
+  "notification_unread": "Oläst",
+  "notification_read": "Läst",
+  "notification_choose_topics": "Välj vilka ämnen du vill få aviseringar för"
+}

@@ -1,4 +1,3 @@
-import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -62,9 +61,15 @@ class _SongBookAppbarState extends State<SongBookAppbar> {
   Widget build(
     BuildContext context,
   ) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final searchHeight = MediaQuery.textScalerOf(context).scale(16) * 1.5 + 20;
     return SliverAppBar(
       title: Text(
         'app_bar_title'.tr(),
+        maxLines: 2,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.titleLarge!.copyWith(height: 1.15),
       ),
       centerTitle: true,
       actions: [
@@ -92,7 +97,6 @@ class _SongBookAppbarState extends State<SongBookAppbar> {
                 return AnimatedFilterIconButton(
                     shouldAnimateForever: shouldAnimate,
                     shouldAnimate: StorageKeys.shouldSongsFilterAnimate,
-                    color: ScreenColors.songBook,
                     primaryLanguage: songsUserLanguagesHandler.primaryLang,
                     onTap: () => _showSelectLangBottomSheet());
               },
@@ -102,27 +106,30 @@ class _SongBookAppbarState extends State<SongBookAppbar> {
         buildAddSongButton(context)
       ],
       pinned: true,
-      expandedHeight: 95,
-      backgroundColor: WidgetStateColor.resolveWith((states) =>
-          AdaptiveTheme.of(context).theme.appBarTheme.backgroundColor!),
+      expandedHeight: kToolbarHeight + searchHeight + 8,
       floating: true,
       stretch: true,
       flexibleSpace: FlexibleSpaceBar(
         background: Align(
           alignment: Alignment.bottomCenter,
           child: Container(
-            height: 45,
-            padding: const EdgeInsets.only(
-              left: 10,
-              right: 10,
-              bottom: 8,
-            ),
+            height: searchHeight + 8,
+            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
             child: CupertinoSearchTextField(
               onChanged: (val) {
                 widget.callback(val);
               },
-              style: AdaptiveTheme.of(context).theme.textTheme.bodySmall,
-              backgroundColor: AdaptiveTheme.of(context).theme.focusColor,
+              placeholder: 'hint_search_field_in_app_bar'.tr(),
+              style: theme.textTheme.bodyLarge,
+              placeholderStyle: theme.textTheme.bodyLarge!.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+              cursorColor: colors.primary,
+              itemColor: colors.onSurfaceVariant,
+              prefixInsets: const EdgeInsetsDirectional.only(start: 12, end: 4),
+              suffixInsets: const EdgeInsetsDirectional.only(end: 12),
+              borderRadius: BorderRadius.circular(12),
+              backgroundColor: colors.surfaceContainerHighest,
             ),
           ),
         ),

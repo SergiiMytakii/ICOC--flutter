@@ -1,5 +1,7 @@
 {
   
+    "Comics": "Komiksy",
+    "Church contacts": "Kontakty do kościołów",
     "Feedbacks": "Opinie",
     "Sort articles descending": "Sortuj artykuły malejąco",
     "Sort articles ascending": "Sortuj artykuły rosnąco",
@@ -13,6 +15,7 @@
     "internal": "Wewnętrzny błąd aplikacji. Spróbuj ponownie później. Jeśli błąd będzie się powtarzał, skontaktuj się z deweloperem.",
   
   "Question:": "Pytanie:",
+  "Open in browser": "Otwórz w przeglądarce",
   "Open": "Otwórz", 
   "Answer:": "Odpowiedź:",
   "Date:": "Data:",
@@ -56,6 +59,7 @@
     "bg": "Bułgarski",
     "it": "Włoski",
     "lv": "Łotewski",
+    "hu": "Węgierski",
     "lt": "Litewski",
     "no": "Norweski",
     "pl": "Polski",
@@ -168,10 +172,29 @@
   "chords": "Akordy",
   "Language": "Język",
   "Primary": "Podstawowy",
+  "insights_no_liked_title": "Brak polubionych wpisów",
+  "insights_no_liked_subtitle": "Dotknij serca pod wpisem, aby zobaczyć go tutaj.",
+  "insights_show_all_posts": "Pokaż wszystkie wpisy",
+  "insights_show_liked_only": "Tylko polubione",
+  "insights_like": "Lubię to",
+  "insights_unlike": "Cofnij polubienie",
+  "insights_mute": "Wycisz",
+  "insights_unmute": "Włącz dźwięk",
+  "insights_play": "Odtwórz",
+  "insights_playing": "Odtwarzanie",
+  "insights_ready": "Gotowe",
+  "comments_title": "Komentarze",
+  "comments_refresh": "Odśwież",
+  "comments_retry": "Spróbuj ponownie",
+  "comments_empty": "Brak komentarzy",
+  "comments_input_hint": "Dodaj komentarz…",
   "Insights": "Spostrzeżenia",
-  "Coming soon": "🚧 Wkrótce"
-
-  }
-  
-,
-"notification_choose_topics": "Wybierz tematy, o których chcesz otrzymywać powiadomienia"
+  "Coming soon": "🚧 Wkrótce",
+  "feedback_write": "Napisz opinię",
+  "notifications_off": "Powiadomienia są wyłączone",
+  "notifications_system_path": "Aby je włączyć, otwórz ustawienia telefonu → Aplikacje → ICOC → Powiadomienia.",
+  "push_permission_reminder_open_settings": "Otwórz ustawienia",
+  "notification_unread": "Nieprzeczytane",
+  "notification_read": "Przeczytane",
+  "notification_choose_topics": "Wybierz tematy, o których chcesz otrzymywać powiadomienia"
+}

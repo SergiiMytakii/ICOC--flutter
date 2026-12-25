@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class MenuButton extends StatelessWidget {
@@ -32,10 +31,7 @@ class MenuButton extends StatelessWidget {
             },
           ),
         ],
-        child: const Icon(
-          CupertinoIcons.ellipsis,
-          color: Colors.white,
-        ),
+        child: const Icon(CupertinoIcons.ellipsis),
       ),
     );
   }

@@ -1,5 +1,7 @@
 {
   
+    "Comics": "Koomiksid",
+    "Church contacts": "Koguduste kontaktid",
     "Feedbacks": "Ütle aitäh!",
     "Sort articles descending": "Sorteeri artiklid kahanevalt",
     "Sort articles ascending": "Sorteeri artiklid kasvavalt",
@@ -14,6 +16,7 @@
     "internal": "Rakenduse sisemine viga. Palun proovige hiljem uuesti. Kui viga püsib, võtke ühendust arendajaga.",
   
   "Question:": "Küsimus:",
+    "Open in browser": "Ava brauseris",
     "Open": "Ava",
   "Answer:": "Vastus:",
   "Date:": "Kuupäev:",
@@ -59,6 +62,7 @@
     "bg": "Bulgaaria",
     "it": "Itaalia",
     "lv": "Läti",
+    "hu": "Ungari",
     "lt": "Leedu",
     "no": "Norra",
     "pl": "Poola",
@@ -168,9 +172,31 @@
     "chords": "Akordid",
     "Language": "Keel",
     "Primary": "Esmane",
+    "insights_no_liked_title": "Meeldivaid postitusi veel pole",
+    "insights_no_liked_subtitle": "Puuduta postituse all südant, et näha seda siin.",
+    "insights_show_all_posts": "Näita kõiki postitusi",
+    "insights_show_liked_only": "Ainult meeldivad",
+    "insights_like": "Meeldib",
+    "insights_unlike": "Eemalda meeldimine",
+    "insights_mute": "Vaigista",
+    "insights_unmute": "Lülita heli sisse",
+    "insights_play": "Esita",
+    "insights_playing": "Esitamisel",
+    "insights_ready": "Valmis",
+    "comments_title": "Kommentaarid",
+    "comments_refresh": "Värskenda",
+    "comments_retry": "Proovi uuesti",
+    "comments_empty": "Kommentaare veel pole",
+    "comments_input_hint": "Lisa kommentaar…",
     "Insights": "Ülevaated",
     "Coming soon": "🚧 Tulekul"
     ,
+    "feedback_write": "Kirjuta tagasiside",
+    "notifications_off": "Märguanded on välja lülitatud",
+    "notifications_system_path": "Nende lubamiseks ava telefoni seaded → Rakendused → ICOC → Märguanded.",
+    "push_permission_reminder_open_settings": "Ava seaded",
+    "notification_unread": "Lugemata",
+    "notification_read": "Loetud",
     "notification_choose_topics": "Vali teemad, mille kohta soovid teateid"
       
 

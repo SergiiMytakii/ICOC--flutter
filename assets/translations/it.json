@@ -1,5 +1,7 @@
 {
   
+  "Comics": "Fumetti",
+  "Church contacts": "Contatti delle chiese",
   "Feedbacks": "Feedback",
     "Sort articles descending": "Ordina articoli in ordine decrescente",
     "Sort articles ascending": "Ordina articoli in ordine crescente",
@@ -13,6 +15,7 @@
     "internal": "Errore interno dell'app. Riprova più tardi. Se l'errore persiste, contatta lo sviluppatore.",
   
   "Question:": "Domanda:",
+    "Open in browser": "Apri nel browser",
     "Open": "Apri",
   "Answer:": "Risposta:",
   "Date:": "Data:",
@@ -53,6 +56,7 @@
     "bg": "Bulgaro",
     "it": "Italiano",
     "lv": "Lettone",
+    "hu": "Ungherese",
     "lt": "Lituano",
     "no": "Norvegese",
     "pl": "Polacco",
@@ -165,9 +169,31 @@
   "chords": "Accordi",
   "Language": "Lingua",
   "Primary": "Principale",
+  "insights_no_liked_title": "Nessun post preferito",
+  "insights_no_liked_subtitle": "Tocca il cuore sotto un post per vederlo qui.",
+  "insights_show_all_posts": "Mostra tutti i post",
+  "insights_show_liked_only": "Solo i preferiti",
+  "insights_like": "Mi piace",
+  "insights_unlike": "Non mi piace più",
+  "insights_mute": "Disattiva audio",
+  "insights_unmute": "Attiva audio",
+  "insights_play": "Riproduci",
+  "insights_playing": "In riproduzione",
+  "insights_ready": "Pronto",
+  "comments_title": "Commenti",
+  "comments_refresh": "Aggiorna",
+  "comments_retry": "Riprova",
+  "comments_empty": "Nessun commento",
+  "comments_input_hint": "Scrivi un commento…",
   "Insights": "Approfondimenti",
   "Coming soon": "🚧 In arrivo"
   ,
+  "feedback_write": "Scrivi una recensione",
+  "notifications_off": "Notifiche disattivate",
+  "notifications_system_path": "Per attivarle, apri le impostazioni del telefono → App → ICOC → Notifiche.",
+  "push_permission_reminder_open_settings": "Apri impostazioni",
+  "notification_unread": "Da leggere",
+  "notification_read": "Letto",
   "notification_choose_topics": "Scegli gli argomenti per cui ricevere notifiche"
 
   }

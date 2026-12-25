@@ -6,6 +6,11 @@ service cloud.firestore {
       return !("status" in data) || data.status == "published";
     }
 
+    match /AppSettings/homeMenu {
+      allow get: if true;
+      allow create, update: if request.auth != null && request.auth.token.email == "serjmitaki@gmail.com";
+    }
+
     match /SongsV2/{docId} {
       allow read: if true;
     }

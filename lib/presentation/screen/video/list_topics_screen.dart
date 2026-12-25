@@ -5,17 +5,17 @@ import 'package:go_router/go_router.dart';
 import 'package:icoc/core/constants.dart';
 import 'package:icoc/core/user_languages.dart';
 import 'package:icoc/domain/data_sources/local/local_cache.dart';
-import 'package:icoc/core/helpers/handle_divider_color.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/video_bloc/video_bloc.dart';
 import 'package:icoc/domain/model/playlist/playlist.dart';
 import 'package:icoc/core/routes/app_routes.dart';
 import 'package:icoc/presentation/screen/video/widget/bottom_sheet_video_filter.dart';
 import 'package:icoc/presentation/widget/animated_filter_button.dart';
-import 'package:icoc/presentation/widget/animation_wrapper.dart';
+import 'package:icoc/presentation/widget/section_list_tile.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:icoc/presentation/widget/custom_refresh_indicator.dart';
 import 'package:icoc/presentation/widget/error_text_on_screen.dart';
-import 'package:icoc/presentation/widget/modal_bottom_sheet.dart';
+import 'package:icoc/presentation/widget/language_filter_sheet.dart';
 import 'package:icoc/presentation/widget/no_content_warning.dart';
 
 class ListTopicsScreen extends StatefulWidget {
@@ -78,9 +78,7 @@ class _ListTopicsScreenState extends State<ListTopicsScreen> {
 
   AppBar _buildAppBar() {
     return AppBar(
-      title: Text(
-        'Playlist'.tr(),
-      ),
+      title: SectionTitle('Video'.tr()),
       centerTitle: true,
       actions: [
         Stack(
@@ -99,12 +97,12 @@ class _ListTopicsScreenState extends State<ListTopicsScreen> {
               ),
             ),
             AnimatedFilterIconButton(
+                tooltip: 'Filter languages'.tr(),
                 shouldAnimate: StorageKeys.shouldVideoFilterAnimate,
                 shouldAnimateForever: getIt<VideosUserLanguagesHandler>()
                     .getActiveLanguages()
                     .isEmpty,
                 onTap: () => _showLangFilter(),
-                color: ScreenColors.video,
                 primaryLanguage: getIt<VideosUserLanguagesHandler>()
                     .getActiveLanguages()
                     .firstOrNull),
@@ -114,61 +112,31 @@ class _ListTopicsScreenState extends State<ListTopicsScreen> {
     );
   }
 
-  Future<dynamic> _showLangFilter() {
-    return showModalBottomSheet(
-        scrollControlDisabledMaxHeightRatio: 2,
-        context: context,
-        backgroundColor: Colors.transparent,
-        builder: (BuildContext context) {
-          return ModalBottomSheet(
-              height: MediaQuery.of(context).size.height / 1.5,
-              blurBackground: false,
-              child: const BottomSheetVideoFilter());
-        });
-  }
+  Future<void> _showLangFilter() =>
+      showLanguageFilter(context, const BottomSheetVideoFilter());
 
   Widget _buildBody(List<Playlist> playlists) {
     return RefreshIndicator.adaptive(
       onRefresh: _getTopicsList,
       child: playlists.isNotEmpty
-          ? ListView.builder(
-              cacheExtent: 0,
-              itemCount: playlists.length,
-              itemBuilder: (context, index) {
-                return AnimationWrapper(
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: Container(
-                          width: 40,
-                        ),
-                        title: Text(
-                          playlists[index].title,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 3,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        subtitle: Text(
-                          playlists[index].description,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 3,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        trailing: const Icon(Icons.arrow_forward_ios),
-                        onTap: () => context.go(
-                            '/$VIDEO/$LIST_VIDEOS_SCREEN/${playlists[index].playlistId}',
-                            extra: playlists[index].title),
-                      ),
-                      Divider(
-                        indent: 50,
-                        color: getDividerColor(index),
-                        thickness: 1.2,
-                      ),
-                    ],
-                  ),
-                );
-              },
-            )
+          ? SafeArea(
+              top: false,
+              child: ListView.builder(
+                cacheExtent: 0,
+                itemCount: playlists.length,
+                itemBuilder: (context, index) {
+                  final playlist = playlists[index];
+                  return SectionListTile(
+                    title: playlist.title,
+                    subtitle: playlist.description,
+                    icon: Icons.video_library_outlined,
+                    onTap: () => context.go(
+                      '/$VIDEO/$LIST_VIDEOS_SCREEN/${playlist.playlistId}',
+                      extra: playlist.title,
+                    ),
+                  );
+                },
+              ))
           : const NoContentWarning(),
     );
   }

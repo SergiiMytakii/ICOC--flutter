@@ -4,7 +4,9 @@ import 'package:carousel_slider_plus/carousel_slider_plus.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:icoc/presentation/bloc/home_menu_cubit.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/notifications_bloc/notifications_bloc.dart';
 import 'package:icoc/core/helpers/in_app_review_helper.dart';
@@ -26,14 +28,29 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
-  final CarouselSliderController _carouselController =
-      CarouselSliderController();
   late AnimationController _menuAnimationController;
 
   List<MenuItem> items = HomeScreenMenuItems.items();
-  MenuItem currentItem = HomeScreenMenuItems.items().first;
+  (bool, bool) _visibility = (true, true);
+  final selectedIndex = ValueNotifier<int>(0);
   final isDrawerOpenNotifier = ValueNotifier<bool>(false);
   final angleNotifier = ValueNotifier<double>(0);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final settings = context.watch<HomeMenuCubit>().state;
+    final visibility = (settings.showComics, settings.showContacts);
+    if (_visibility == visibility) return;
+    _visibility = visibility;
+    final route = items[selectedIndex.value].routeName;
+    items = HomeScreenMenuItems.items(
+      showComics: settings.showComics,
+      showContacts: settings.showContacts,
+    );
+    final index = items.indexWhere((item) => item.routeName == route);
+    selectedIndex.value = index < 0 ? 0 : index;
+  }
 
   void toggleDrawer() async {
     if (isDrawerOpenNotifier.value) {
@@ -50,61 +67,73 @@ class _HomeScreenState extends State<HomeScreen>
     });
 
     _menuAnimationController = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 1000));
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
 
     super.initState();
   }
 
   @override
   void dispose() {
-    super.dispose();
     _menuAnimationController.dispose();
+    selectedIndex.dispose();
+    angleNotifier.dispose();
+    isDrawerOpenNotifier.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      bottom: Platform.isAndroid == true,
-      child: Scaffold(
-        body: buildBody(context),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: SafeArea(
+        top: false,
+        bottom: Platform.isAndroid == true,
+        child: Scaffold(
+          body: LayoutBuilder(
+            builder: (context, constraints) => buildBody(constraints.biggest),
+          ),
+        ),
       ),
     );
   }
 
-  Widget buildBody(BuildContext context) {
-    final screenSize = MediaQuery.of(context).size;
+  Widget buildBody(Size screenSize) {
+    final diameter = screenSize.height * 0.78;
 
     return Stack(
       children: [
-        BackgroundHomeScreen(),
+        const BackgroundHomeScreen(),
         Positioned(
-          top: 70,
-          left: 16,
+          top: MediaQuery.paddingOf(context).top,
+          left: screenSize.width * 0.06 - 8,
           child: _buildMenuButton(screenSize),
         ),
         Positioned(
-          left: screenSize.height * 0.06,
-          top: screenSize.height * 0.1,
+          left: screenSize.width * 0.1,
+          top: (screenSize.height - diameter) / 2,
+          width: diameter,
+          height: diameter,
           child: GlobeImage(angleNotifier: angleNotifier),
         ),
         Positioned(
-          left: screenSize.height * 0.09,
-          width: screenSize.width,
-          top: screenSize.height * 0.18,
-          child: _buildCaruselSlider(context, screenSize),
+          left: 0,
+          right: 0,
+          top: screenSize.height * 0.19,
+          child: _buildCarousel(screenSize),
         ),
         ValueListenableBuilder<bool>(
           valueListenable: isDrawerOpenNotifier,
           builder: (context, isDrawerOpen, _) =>
-              isDrawerOpen ? _buildMenu(screenSize) : const SizedBox(),
+              isDrawerOpen ? _buildMenu() : const SizedBox(),
         ),
         Positioned(bottom: 16, left: 16, child: NotificationIcon()),
       ],
     );
   }
 
-  Stack _buildMenu(Size screenSize) {
+  Stack _buildMenu() {
     return Stack(
       children: [
         const DimmedBackground(),
@@ -113,52 +142,60 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Builder _buildMenuButton(Size screenSize) {
-    return Builder(builder: (BuildContext scaffoldContext) {
-      return GestureDetector(
-          child: ValueListenableBuilder<bool>(
-            valueListenable: isDrawerOpenNotifier,
-            builder: (context, isDrawerOpen, _) => isDrawerOpen
-                ? const SizedBox.shrink()
-                : Text(
-                    'Menu'.tr(context: context),
-                    style: screenSize.width > 400
-                        ? Theme.of(context).textTheme.titleLarge!.copyWith(
-                            color: Colors.white, fontWeight: FontWeight.bold)
-                        : Theme.of(context).textTheme.titleMedium!.copyWith(
-                            color: Colors.white, fontWeight: FontWeight.bold),
-                  ),
-          ),
-          onTap: () => toggleDrawer());
-    });
+  Widget _buildMenuButton(Size screenSize) {
+    final textTheme = Theme.of(context).textTheme;
+    final style =
+        screenSize.width > 400 ? textTheme.titleLarge : textTheme.titleMedium;
+    return ValueListenableBuilder<bool>(
+      valueListenable: isDrawerOpenNotifier,
+      builder: (context, isOpen, _) => isOpen
+          ? const SizedBox.shrink()
+          : TextButton(
+              onPressed: toggleDrawer,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStyle: style?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              child: Text('Menu'.tr(context: context)),
+            ),
+    );
   }
 
-  GestureDetector _buildCaruselSlider(BuildContext context, Size screenSize) {
+  GestureDetector _buildCarousel(Size screenSize) {
     return GestureDetector(
-      onTap: () async {
-        context.go('/${currentItem.routeName}');
+      onTap: () {
+        context.go('/${items[selectedIndex.value].routeName}');
       },
       child: CarouselSlider(
-        controller: _carouselController,
+        key: ValueKey(_visibility),
         options: CarouselOptions(
-          height: screenSize.height * 0.65,
-          enlargeFactor: 0.55,
+          initialPage: selectedIndex.value,
+          height: screenSize.height * 0.62,
+          enlargeFactor: 0.52,
           autoPlay: true,
           enlargeCenterPage: true,
           autoPlayInterval: const Duration(seconds: 8),
-          viewportFraction: 0.3,
+          viewportFraction: 0.33,
           enlargeStrategy: CenterPageEnlargeStrategy.zoom,
           autoPlayAnimationDuration: const Duration(milliseconds: 2000),
           scrollDirection: Axis.vertical,
           onPageChanged: (index, reason) {
-            currentItem = items[index];
+            selectedIndex.value = index;
             HapticFeedback.mediumImpact();
           },
           onScrolled: (scrollPosition) {
             angleNotifier.value = scrollPosition! - 10000;
           },
         ),
-        items: items.map((item) => MenuItemCard(item)).toList(),
+        items: [
+          for (final (index, item) in items.indexed)
+            ValueListenableBuilder<int>(
+              valueListenable: selectedIndex,
+              builder: (context, selected, _) =>
+                  MenuItemCard(item, selected: selected == index),
+            ),
+        ],
       ),
     );
   }

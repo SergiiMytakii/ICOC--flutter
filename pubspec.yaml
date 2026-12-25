@@ -4,7 +4,7 @@ description: icoc
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
 
 
-version: 6.1.1+208
+version: 6.1.7+217
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -39,7 +39,8 @@ dependencies:
   get_it: ^9.1.1
   get_storage: ^2.1.1
   go_router: ^17.0.0
-  html: ^0.15.0
+  # flutter_html 3.0.0 uses query_selector.matches, removed in html 0.15.8.
+  html: 0.15.6
   http: ^1.2.0
   injectable: ^2.4.2
   json_annotation: ^4.9.0
@@ -89,7 +90,7 @@ flutter:
     - assets/db/Bible.meta.json
     - assets/
     - assets/images/
-    - assets/images/space/
+    - assets/images/space/space10.jpg
   
 
   

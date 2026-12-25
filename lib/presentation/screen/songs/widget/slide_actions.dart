@@ -6,23 +6,21 @@ import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/favorite_song_status_bloc/favorite_songs_status_bloc.dart';
 import 'package:icoc/presentation/bloc/favorite_songs_list_bloc/favorite_songs_bloc.dart';
 
-import 'package:icoc/core/constants.dart';
-
 class DeleteFromFavorites extends StatelessWidget {
   DeleteFromFavorites({
     super.key,
     required this.songId,
   });
 
-  // final FavoritesController favoritesController = Get.find();
   final int songId;
 
   @override
   Widget build(BuildContext context) {
     return SlidableAction(
         label: 'delete from favorites'.tr(),
-        backgroundColor: ScreenColors.songBook,
-        icon: Icons.favorite_border,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        icon: Icons.heart_broken_outlined,
         onPressed: (context) {
           getIt<FavoriteSongStatusBloc>().add(
               FavoriteSongStatusEvent.setStatusRequested(
@@ -46,8 +44,9 @@ class AddToFavorites extends StatelessWidget {
   Widget build(BuildContext context) {
     return SlidableAction(
         label: 'to favorite'.tr(),
-        backgroundColor: ScreenColors.songBook,
-        icon: Icons.favorite_border,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        icon: Icons.favorite,
         onPressed: (context) {
           getIt<FavoriteSongStatusBloc>().add(
               FavoriteSongStatusEvent.setStatusRequested(

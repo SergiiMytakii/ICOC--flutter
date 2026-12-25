@@ -1,9 +1,9 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:icoc/core/helpers/handle_divider_color.dart';
 import 'package:icoc/domain/model/songs/song_model.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/songs_bloc/songs_bloc.dart';
@@ -35,6 +35,11 @@ class _SongBookScreenState extends State<SongBookScreen> {
     bloc.state.whenOrNull(
       searchSuccess: (songVersions) => bloc.add(const SongsEvent.clearSearch()),
     );
+    // Fire for re-entry when songs are already loaded
+    bloc.state.maybeWhen(
+      success: (_, __, ___) => bloc.add(const SongsEvent.screenOpened()),
+      orElse: () {},
+    );
     super.initState();
   }
 
@@ -58,7 +63,12 @@ class _SongBookScreenState extends State<SongBookScreen> {
             SongBookAppbar(
               _handleQuery,
             ),
-            BlocBuilder<SongsBloc, SongsState>(
+            BlocConsumer<SongsBloc, SongsState>(
+              listenWhen: (prev, curr) =>
+                  prev is! GetSongsSuccessState && curr is GetSongsSuccessState,
+              listener: (context, state) {
+                getIt<SongsBloc>().add(const SongsEvent.screenOpened());
+              },
               builder: (context, state) {
                 return state.when(
                   initial: () {
@@ -66,7 +76,8 @@ class _SongBookScreenState extends State<SongBookScreen> {
                     return const SliverToBoxAdapter();
                   },
                   loading: () => _buildLoading(),
-                  success: (songs) => _buildSongList(songs),
+                  success: (songs, unreadCount, newSongIds) =>
+                      _buildSongList(songs, newSongIds: newSongIds),
                   empty: () => _buildEmptyWarning(context),
                   searchSuccess: (songVersions) =>
                       _buildSearchResult(songVersions),
@@ -113,15 +124,25 @@ class _SongBookScreenState extends State<SongBookScreen> {
     );
   }
 
-  SliverList _buildSongList(List<SongModel> songs) {
+  Widget _buildSongList(
+    List<SongModel> songs, {
+    Set<int> newSongIds = const {},
+  }) {
+    if (songs.isEmpty && query.isNotEmpty) return _noSearchResults();
+    final sorted = newSongIds.isEmpty
+        ? songs
+        : [
+            ...songs.where((s) => newSongIds.contains(s.id)),
+            ...songs.where((s) => !newSongIds.contains(s.id)),
+          ];
     return SliverList(
       delegate: SliverChildBuilderDelegate(
         (BuildContext context, int index) {
           return SongCard(
-            song: songs[index],
-            dividerColor: getDividerColor(index),
+            song: sorted[index],
+            isNew: newSongIds.contains(sorted[index].id),
             slideActions: [
-              AddToFavorites(songId: songs[index].id),
+              AddToFavorites(songId: sorted[index].id),
             ],
           );
         },
@@ -130,13 +151,24 @@ class _SongBookScreenState extends State<SongBookScreen> {
     );
   }
 
-  SliverList _buildSearchResult(List<SongVersionLocal> songs) {
+  Widget _noSearchResults() {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 72),
+        child: Text('There is nothing here yet!'.tr(),
+            style: Theme.of(context).textTheme.titleMedium,
+            textAlign: TextAlign.center),
+      ),
+    );
+  }
+
+  Widget _buildSearchResult(List<SongVersionLocal> songs) {
+    if (songs.isEmpty) return _noSearchResults();
     return SliverList(
       delegate: SliverChildBuilderDelegate(
         (BuildContext context, int index) {
           return SongCardWithHighlighting(
             song: songs[index],
-            dividerColor: getDividerColor(index),
           );
         },
         childCount: songs.length,

@@ -1,4 +1,3 @@
-import 'package:app_badge_plus/app_badge_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -19,48 +18,23 @@ class NotificationIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<NotificationsBloc, NotificationsState>(
       builder: (context, state) {
-        return state.maybeWhen(
-          success: (notifications) {
-            final int unreadNotificationsCount =
-                countUnreadNotifications(notifications);
-
-            AppBadgePlus.updateBadge(unreadNotificationsCount);
-
-            return Stack(
-              alignment: AlignmentDirectional.center,
-              children: [
-                if (unreadNotificationsCount > 0)
-                  Positioned(
-                    left: 13,
-                    bottom: 20,
-                    width: 26,
-                    height: 20,
-                    child: Container(
-                      color: Colors.red,
-                      child: FittedBox(
-                        child: Text(unreadNotificationsCount.toString()),
-                      ),
-                    ),
-                  ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.messenger_outline,
-                    color: Colors.white,
-                    size: 36,
-                  ),
-                  onPressed: () => context.go('/$NOTIFICATIONS_SCREEN'),
-                ),
-              ],
-            );
-          },
-          orElse: () => IconButton(
-            icon: const Icon(
+        final unread = state.maybeWhen(
+          success: countUnreadNotifications,
+          orElse: () => 0,
+        );
+        return IconButton(
+          icon: Badge(
+            isLabelVisible: unread > 0,
+            backgroundColor: const Color(0xFFCF374F),
+            textColor: Colors.white,
+            label: Text('$unread'),
+            child: const Icon(
               Icons.messenger_outline,
               color: Colors.white,
-              size: 36,
+              size: 30,
             ),
-            onPressed: () => context.go('/$NOTIFICATIONS_SCREEN'),
           ),
+          onPressed: () => context.go('/$NOTIFICATIONS_SCREEN'),
         );
       },
     );

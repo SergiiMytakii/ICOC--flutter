@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:icoc/domain/model/q&a/q&a_model.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:icoc/presentation/bloc/home_menu_cubit.dart';
 import 'package:icoc/core/routes/app_routes.dart';
 import 'package:icoc/presentation/screen/bible_study/bible_study_screen.dart';
 import 'package:icoc/presentation/screen/bible_study/one_lesson_screen.dart';
@@ -67,8 +69,19 @@ final GoRouter router = GoRouter(
                 GoRoute(
                   path: ONE_Q_AND_A_SCREEN,
                   builder: (BuildContext context, GoRouterState state) {
-                    final QandAModel article = state.extra as QandAModel;
+                    final QandAModel? article = state.extra is QandAModel
+                        ? state.extra as QandAModel
+                        : null;
                     return OneQandAScreen(article: article);
+                  },
+                ),
+                GoRoute(
+                  path: 'article/:id',
+                  builder: (BuildContext context, GoRouterState state) {
+                    final int? id =
+                        int.tryParse(state.pathParameters['id'] ?? '');
+                    final String? lang = state.uri.queryParameters['lang'];
+                    return OneQandAScreen(articleId: id, langCode: lang);
                   },
                 ),
                 GoRoute(
@@ -162,6 +175,29 @@ final GoRouter router = GoRouter(
             path: FEEDBACK_SCREEN,
             builder: (BuildContext context, GoRouterState state) =>
                 const FeedbackScreen(),
+          ),
+
+          GoRoute(
+            path: COMICS,
+            builder: (BuildContext context, GoRouterState state) {
+              final language = Localizations.localeOf(context).languageCode;
+              final menu = context.read<HomeMenuCubit>().state;
+              return WebViewScreen(
+                url: menu.comicsUrl(language),
+                initialLanguage: menu.comicsLanguageFor(language),
+                titleKey: 'Comics',
+              );
+            },
+          ),
+
+          GoRoute(
+            path: CHURCH_CONTACTS,
+            builder: (BuildContext context, GoRouterState state) =>
+                WebViewScreen(
+              url: context.read<HomeMenuCubit>().state.contactsUrl,
+              initialLanguage: Localizations.localeOf(context).languageCode,
+              titleKey: 'Church contacts',
+            ),
           ),
 
           GoRoute(

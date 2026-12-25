@@ -29,7 +29,7 @@ class _CustomRefreshIndicatorState extends State<CustomRefreshIndicator> {
         child: RefreshIndicator.adaptive(
           child: ListView(
             children: [
-              Opacity(opacity: opacity, child: Loading()),
+              Opacity(opacity: opacity, child: const Loading()),
               widget.child ?? const SizedBox(),
             ],
           ),

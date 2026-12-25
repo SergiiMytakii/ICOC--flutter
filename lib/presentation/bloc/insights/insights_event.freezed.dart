@@ -56,6 +56,7 @@ extension InsightsEventPatterns on InsightsEvent {
     TResult Function(_ToggleLike value)? toggleLike,
     TResult Function(_ShareTapped value)? shareTapped,
     TResult Function(_RefreshSinglePost value)? refreshSinglePost,
+    TResult Function(_ScreenOpened value)? screenOpened,
     required TResult orElse(),
   }) {
     final _that = this;
@@ -71,6 +72,8 @@ extension InsightsEventPatterns on InsightsEvent {
         return shareTapped(_that);
       case _RefreshSinglePost() when refreshSinglePost != null:
         return refreshSinglePost(_that);
+      case _ScreenOpened() when screenOpened != null:
+        return screenOpened(_that);
       case _:
         return orElse();
     }
@@ -97,6 +100,7 @@ extension InsightsEventPatterns on InsightsEvent {
     required TResult Function(_ToggleLike value) toggleLike,
     required TResult Function(_ShareTapped value) shareTapped,
     required TResult Function(_RefreshSinglePost value) refreshSinglePost,
+    required TResult Function(_ScreenOpened value) screenOpened,
   }) {
     final _that = this;
     switch (_that) {
@@ -110,6 +114,8 @@ extension InsightsEventPatterns on InsightsEvent {
         return shareTapped(_that);
       case _RefreshSinglePost():
         return refreshSinglePost(_that);
+      case _ScreenOpened():
+        return screenOpened(_that);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -135,6 +141,7 @@ extension InsightsEventPatterns on InsightsEvent {
     TResult? Function(_ToggleLike value)? toggleLike,
     TResult? Function(_ShareTapped value)? shareTapped,
     TResult? Function(_RefreshSinglePost value)? refreshSinglePost,
+    TResult? Function(_ScreenOpened value)? screenOpened,
   }) {
     final _that = this;
     switch (_that) {
@@ -149,6 +156,8 @@ extension InsightsEventPatterns on InsightsEvent {
         return shareTapped(_that);
       case _RefreshSinglePost() when refreshSinglePost != null:
         return refreshSinglePost(_that);
+      case _ScreenOpened() when screenOpened != null:
+        return screenOpened(_that);
       case _:
         return null;
     }
@@ -173,6 +182,7 @@ extension InsightsEventPatterns on InsightsEvent {
     TResult Function(String postId)? toggleLike,
     TResult Function(String postId)? shareTapped,
     TResult Function(String postId)? refreshSinglePost,
+    TResult Function()? screenOpened,
     required TResult orElse(),
   }) {
     final _that = this;
@@ -188,6 +198,8 @@ extension InsightsEventPatterns on InsightsEvent {
         return shareTapped(_that.postId);
       case _RefreshSinglePost() when refreshSinglePost != null:
         return refreshSinglePost(_that.postId);
+      case _ScreenOpened() when screenOpened != null:
+        return screenOpened();
       case _:
         return orElse();
     }
@@ -214,6 +226,7 @@ extension InsightsEventPatterns on InsightsEvent {
     required TResult Function(String postId) toggleLike,
     required TResult Function(String postId) shareTapped,
     required TResult Function(String postId) refreshSinglePost,
+    required TResult Function() screenOpened,
   }) {
     final _that = this;
     switch (_that) {
@@ -227,6 +240,8 @@ extension InsightsEventPatterns on InsightsEvent {
         return shareTapped(_that.postId);
       case _RefreshSinglePost():
         return refreshSinglePost(_that.postId);
+      case _ScreenOpened():
+        return screenOpened();
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -251,6 +266,7 @@ extension InsightsEventPatterns on InsightsEvent {
     TResult? Function(String postId)? toggleLike,
     TResult? Function(String postId)? shareTapped,
     TResult? Function(String postId)? refreshSinglePost,
+    TResult? Function()? screenOpened,
   }) {
     final _that = this;
     switch (_that) {
@@ -265,6 +281,8 @@ extension InsightsEventPatterns on InsightsEvent {
         return shareTapped(_that.postId);
       case _RefreshSinglePost() when refreshSinglePost != null:
         return refreshSinglePost(_that.postId);
+      case _ScreenOpened() when screenOpened != null:
+        return screenOpened();
       case _:
         return null;
     }
@@ -598,6 +616,26 @@ class __$RefreshSinglePostCopyWithImpl<$Res>
           : postId // ignore: cast_nullable_to_non_nullable
               as String,
     ));
+  }
+}
+
+/// @nodoc
+
+class _ScreenOpened implements InsightsEvent {
+  const _ScreenOpened();
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType && other is _ScreenOpened);
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    return 'InsightsEvent.screenOpened()';
   }
 }
 

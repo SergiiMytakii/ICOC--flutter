@@ -1,21 +1,3 @@
-import 'dart:ui';
-
-const List<Color> dividerColors = [
-  Color(0xFFFF595E),
-  Color(0xffffca3a),
-  Color(0xff8ac926),
-  Color(0xff1982c4),
-  Color(0xff6a4c93)
-];
-
-class ScreenColors {
-  static const general = Color(0xff6a4c93);
-  static const songBook = Color(0xffff595e);
-  static const video = Color(0xffffca3a);
-  static const bibleStudy = Color(0xff8ac926);
-  static const QandA = Color(0xff1982c4);
-}
-
 const String email = 'serjmitaki@gmail.com';
 const String payPalAccount = 'serjmitaki@gmail.com';
 const String usdtWallet = 'TF9irV2F7CoGVpZFvDxvV7hzmT9esWanjf';
@@ -31,6 +13,9 @@ const YOUTUBE_API_KEY = 'AIzaSyA-Hp3iqUoRZKhVwZ3lqFOOwntlkOaZg5I';
 const String YOUTUBE_TERMS_OF_SERVISES = 'https://www.youtube.com/t/terms';
 const String YOUTUBE_PRIVACY_POLICIES = 'https://policies.google.com/privacy';
 const String ICOC_WEB_PAGE = 'https://icoc.netlify.app';
+const comicsHost = 'lumencomics.art';
+const churchContactsUrl =
+    'https://icoc-maps-demo.vasiliysergeevich94.chatgpt.site/';
 
 class StorageKeys {
   static const String orderByTitle = 'orderByTitle';
@@ -61,6 +46,9 @@ class StorageKeys {
   static const String insightsLanguages = 'insightsLanguages';
   static const String insightsDisplayName = 'insightsDisplayName';
   static const String insightsLikedPosts = 'insightsLikedPosts';
+  static const String insightsLastViewedPostId = 'insightsLastViewedPostId';
+  static const String insightsLastViewedPostCreatedAt =
+      'insightsLastViewedPostCreatedAt';
   static const String youtubeWatchProgress = 'youtubeWatchProgress';
   static const String notificationsPermissionAsked =
       'notificationsPermissionAsked';
@@ -70,6 +58,12 @@ class StorageKeys {
       'notificationsPermissionReminderDeclines';
   static const String deviceId = 'deviceId';
   static const String bibleVerseTranslation = 'bibleVerseTranslation';
+  static const String insightsLastKnownPostIds = 'insightsLastKnownPostIds';
+  static const String songsLastKnownIds = 'songsLastKnownIds';
+  static const String bibleStudyLastKnownTopicIds =
+      'bibleStudyLastKnownTopicIds';
+  static const String bibleStudyLastKnownLessonIds =
+      'bibleStudyLastKnownLessonIds';
   // Add more keys as needed
 }
 
@@ -93,27 +87,29 @@ Map<String, String> languagesCodes = {
   'ro': 'Romanian',
   'es': 'Spanish',
   'sv': 'Swedish',
+};
 
-  // 'sk': 'Slovak',
-  // 'sl': 'Slovenian',
-  // 'fi': 'Finnish',
-  // 'sq': 'Albanian',
-  // 'eu': 'Basque',
-  // 'be': 'Belarusian',
-  // 'bs': 'Bosnian',
-  // 'ca': 'Catalan',
-  // 'hr': 'Croatian',
-  // 'cs': 'Czech',
-  // 'da': 'Danish',
-  // 'nl': 'Dutch',
-  // 'el': 'Greek',
-  // 'hu': 'Hungarian',
-  // 'is': 'Icelandic',
-  // 'ga': 'Irish',
-  // 'lb': 'Luxembourgish',
-  // 'mk': 'Macedonian',
-  // 'pt': 'Portuguese',
-  // 'sr': 'Serbian',
+Map<String, String> languageDisplayNames = {
+  ...languagesCodes,
+  'sk': 'Slovak',
+  'sl': 'Slovenian',
+  'fi': 'Finnish',
+  'sq': 'Albanian',
+  'eu': 'Basque',
+  'be': 'Belarusian',
+  'bs': 'Bosnian',
+  'ca': 'Catalan',
+  'hr': 'Croatian',
+  'cs': 'Czech',
+  'da': 'Danish',
+  'nl': 'Dutch',
+  'el': 'Greek',
+  'hu': 'Hungarian',
+  'ga': 'Irish',
+  'lb': 'Luxembourgish',
+  'mk': 'Macedonian',
+  'pt': 'Portuguese',
+  'sr': 'Serbian',
 };
 
 enum FirebaseCollections {

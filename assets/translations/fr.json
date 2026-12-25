@@ -1,5 +1,7 @@
 { 
   
+    "Comics": "Bandes dessinées",
+    "Church contacts": "Coordonnées des églises",
     "Feedbacks": "Dire merci !",
     "Sort articles descending": "Trier les articles par ordre décroissant",
     "Sort articles ascending": "Trier les articles par ordre croissant",
@@ -13,6 +15,7 @@
     "internal": "Erreur interne de l'application. Veuillez réessayer plus tard. Si l'erreur persiste, veuillez contacter le développeur.",
   
   "Question:": "Question :",
+    "Open in browser": "Ouvrir dans le navigateur",
     "Open": "Ouvrir",
   "Answer:": "Réponse :",
   "Date:": "Date :",
@@ -54,6 +57,7 @@
     "bg": "Bulgare",
     "it": "Italien",
     "lv": "Letton",
+    "hu": "Hongrois",
     "lt": "Lituanien",
     "no": "Norvégien",
     "pl": "Polonais",
@@ -163,10 +167,29 @@
   "chords": "Accords",
   "Language": "Langue",
   "Primary": "Principale",
+  "insights_no_liked_title": "Aucune publication aimée",
+  "insights_no_liked_subtitle": "Touchez le cœur sous une publication pour la retrouver ici.",
+  "insights_show_all_posts": "Voir toutes les publications",
+  "insights_show_liked_only": "Publications aimées",
+  "insights_like": "J’aime",
+  "insights_unlike": "Je n’aime plus",
+  "insights_mute": "Couper le son",
+  "insights_unmute": "Activer le son",
+  "insights_play": "Lire",
+  "insights_playing": "En lecture",
+  "insights_ready": "Prêt",
+  "comments_title": "Commentaires",
+  "comments_refresh": "Actualiser",
+  "comments_retry": "Réessayer",
+  "comments_empty": "Aucun commentaire pour le moment",
+  "comments_input_hint": "Ajouter un commentaire…",
   "Insights": "Perspectives",
-  "Coming soon": "🚧 Bientôt disponible"
-
+  "Coming soon": "🚧 Bientôt disponible",
+  "feedback_write": "Donner mon avis",
+  "notifications_off": "Notifications désactivées",
+  "notifications_system_path": "Pour les activer, ouvrez les réglages du téléphone → Applications → ICOC → Notifications.",
+  "push_permission_reminder_open_settings": "Ouvrir les réglages",
+  "notification_unread": "Non lu",
+  "notification_read": "Lu",
+  "notification_choose_topics": "Choisissez les sujets pour lesquels recevoir des notifications"
 }
-  
-,
-"notification_choose_topics": "Choisissez les sujets pour lesquels recevoir des notifications"
