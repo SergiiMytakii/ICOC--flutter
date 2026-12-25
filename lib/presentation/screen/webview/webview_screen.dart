@@ -1,11 +1,12 @@
 import 'dart:convert';
 
+import 'package:auto_size_text/auto_size_text.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:icoc/core/constants.dart' show churchContactsUrl, comicsHost;
-import 'package:webview_flutter/webview_flutter.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 class WebViewScreen extends StatefulWidget {
   final String url;
@@ -149,23 +150,36 @@ class _WebViewScreenState extends State<WebViewScreen> {
     final uri = Uri.tryParse(widget.url);
     final title = widget.titleKey?.tr(context: context) ??
         (uri?.host.isNotEmpty == true ? uri!.host : 'Open Link'.tr());
-    final background = _pageColor;
+    final theme = Theme.of(context);
+    final background = _pageColor ?? theme.scaffoldBackgroundColor;
+    final foreground = _pageColor == null
+        ? theme.colorScheme.onSurface
+        : ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+            ? Colors.white
+            : Colors.black;
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
         backgroundColor: background,
-        foregroundColor: background == null
-            ? null
-            : ThemeData.estimateBrightnessForColor(background) ==
-                    Brightness.dark
-                ? Colors.white
-                : Colors.black,
-        title: Text(title),
-        titleSpacing: widget.url == churchContactsUrl ? 4 : null,
+        foregroundColor: foreground,
+        title: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: kToolbarHeight - 8),
+          child: AutoSizeText(
+            title,
+            maxLines: widget.titleKey == null ? 1 : 2,
+            textAlign: TextAlign.center,
+            softWrap: true,
+            wrapWords: false,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(height: 1.15, fontWeight: FontWeight.w600),
+          ),
+        ),
+        titleSpacing: 4,
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.open_in_browser),
+            tooltip: 'Open in browser'.tr(),
+            icon: const Icon(Icons.open_in_new_rounded),
             onPressed: () async {
               final u = Uri.parse(widget.url);
               if (await canLaunchUrl(u)) {
@@ -179,10 +193,13 @@ class _WebViewScreenState extends State<WebViewScreen> {
         children: [
           WebViewWidget(controller: _controller),
           if (_preparingMap)
-            Positioned.fill(
-                child: ColoredBox(
-                    color: Theme.of(context).scaffoldBackgroundColor)),
-          if (_loading) const LinearProgressIndicator(minHeight: 2),
+            Positioned.fill(child: ColoredBox(color: background)),
+          if (_loading)
+            LinearProgressIndicator(
+              minHeight: 3,
+              color: theme.colorScheme.primary,
+              backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            ),
         ],
       ),
     );
