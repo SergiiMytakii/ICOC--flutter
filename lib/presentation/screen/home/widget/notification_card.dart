@@ -72,8 +72,13 @@ class NotificationCard extends StatelessWidget {
     final version = notification.notifications.first;
     final read = notification.isRead;
     final link = version.link;
+    void open() {
+      if (!read) onMarkAsRead(notification.id);
+      if (link != null && link.isNotEmpty) _open(context, link);
+    }
+
     return InkWell(
-      onTap: () => onMarkAsRead(notification.id),
+      onTap: open,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -103,7 +108,7 @@ class NotificationCard extends StatelessWidget {
               if (link != null && link.isNotEmpty)
                 TextButton.icon(
                   style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                  onPressed: () => _open(context, link),
+                  onPressed: open,
                   iconAlignment: IconAlignment.end,
                   icon: const Icon(Icons.arrow_forward_rounded, size: 18),
                   label: Text('Open'.tr()),

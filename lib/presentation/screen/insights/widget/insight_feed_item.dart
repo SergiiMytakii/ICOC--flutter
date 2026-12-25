@@ -205,10 +205,10 @@ class _InsightFeedItemState extends State<InsightFeedItem> {
           ),
           if (!widget.expandCaption)
             IconButton(
-              tooltip: 'Open'.tr(),
+              tooltip: 'open_post'.tr(),
               onPressed: widget.onOpenDetails,
               color: overVideo ? Colors.white : null,
-              icon: const Icon(Icons.more_horiz),
+              icon: const Icon(Icons.chevron_right_rounded),
             ),
         ],
       ),

@@ -9,6 +9,7 @@ class AnimatedFilterIconButton extends StatefulWidget {
   final String shouldAnimate;
   final bool shouldAnimateForever;
   final String? primaryLanguage;
+  final int languageCount;
   final String? tooltip;
 
   const AnimatedFilterIconButton(
@@ -17,6 +18,7 @@ class AnimatedFilterIconButton extends StatefulWidget {
       required this.shouldAnimate,
       this.shouldAnimateForever = false,
       this.primaryLanguage,
+      this.languageCount = 1,
       this.tooltip});
 
   @override
@@ -67,14 +69,18 @@ class _AnimatedFilterIconButtonState extends State<AnimatedFilterIconButton>
         final color = tint.evaluate(_controller);
 
         return Transform.scale(
-          scale: 1.0 + 0.3 * _controller.value,
+          scale: 1.0 + 0.1 * _controller.value,
           child: IconButton(
             icon: Row(mainAxisSize: MainAxisSize.min, children: [
               if (widget.primaryLanguage != null)
                 Text(
-                  widget.primaryLanguage!,
+                  [
+                    widget.primaryLanguage!.toUpperCase(),
+                    if (widget.languageCount > 1) '+${widget.languageCount - 1}'
+                  ].join(' '),
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                     color: color,
                   ),
                 ),

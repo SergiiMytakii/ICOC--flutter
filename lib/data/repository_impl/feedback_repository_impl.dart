@@ -30,18 +30,17 @@ class FeedbackRepositoryImpl implements FeedbackRepository {
   }
 
   @override
-  Future<Either<Failure, List<FeedbackModel>>> insertFeedback(
+  Future<Either<Failure, Unit>> insertFeedback(
       String name, String feedback) async {
     try {
-      final QuerySnapshot snapshot = await firebaseDataSource
+      await firebaseDataSource
           .postToFirebase(FirebaseCollections.Feedback.name, {
         'id': DateTime.now().toString(),
         'name': name,
         'text': feedback,
         'date': DateTime.now().toString(),
       });
-      final List<FeedbackModel> feedbacks = _listFromSnapshot(snapshot);
-      return Right(feedbacks.reversed.toList());
+      return const Right(unit);
     } catch (e, stackTrace) {
       logError(e, stackTrace);
       return const Left(Failure.serverError());

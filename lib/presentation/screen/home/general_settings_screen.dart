@@ -31,7 +31,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final language = Localizations.localeOf(context).languageCode;
-    final theme = Theme.of(context);
+    final theme = AdaptiveTheme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: SectionTitle('app_bar_settings'.tr()),
@@ -48,12 +48,43 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
               onTap: () => context.go('/$NOTIFICATION_SETTINGS'),
             ),
             const Divider(height: 1, indent: 56, endIndent: 16),
-            SwitchListTile.adaptive(
-              activeTrackColor: theme.colorScheme.primary,
-              title: Text('settings_dark_theme'.tr()),
-              value: AdaptiveTheme.of(context).mode == AdaptiveThemeMode.dark,
-              onChanged: (_) => AdaptiveTheme.of(context).toggleThemeMode(),
-              secondary: const Icon(Icons.dark_mode_outlined),
+            ValueListenableBuilder<AdaptiveThemeMode>(
+              valueListenable: theme.modeChangeNotifier,
+              builder: (context, mode, _) => ListTile(
+                leading: const Icon(Icons.brightness_6_outlined),
+                title: Text('theme_title'.tr()),
+                subtitle: Text('theme_${mode.name}'.tr()),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final result = await showModalBottomSheet<AdaptiveThemeMode>(
+                    context: context,
+                    showDragHandle: true,
+                    builder: (context) => SafeArea(
+                      top: false,
+                      child: ListView(shrinkWrap: true, children: [
+                        Text('theme_title'.tr(),
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleMedium),
+                        for (final option in const [
+                          AdaptiveThemeMode.system,
+                          AdaptiveThemeMode.light,
+                          AdaptiveThemeMode.dark
+                        ])
+                          ListTile(
+                            title: Text('theme_${option.name}'.tr()),
+                            selected: mode == option,
+                            trailing: mode == option
+                                ? const Icon(Icons.check_rounded)
+                                : null,
+                            onTap: () => Navigator.pop(context, option),
+                          ),
+                      ]),
+                    ),
+                  );
+                  if (result != null && context.mounted)
+                    theme.setThemeMode(result);
+                },
+              ),
             ),
             const Divider(height: 1, indent: 56, endIndent: 16),
             ListTile(

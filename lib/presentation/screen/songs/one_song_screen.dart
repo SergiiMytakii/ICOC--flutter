@@ -89,7 +89,13 @@ class _OneSongScreenState extends State<OneSongScreen>
           (bloc.state is SongsInitial || bloc.state is SongsLoadingState);
       return Scaffold(
         appBar: AppBar(),
-        body: loading ? const Loading() : const ErrorTextOnScreen(),
+        body: loading
+            ? const Loading()
+            : bloc.state.maybeWhen(
+                error: (message) => ErrorTextOnScreen(
+                    message: message,
+                    retry: () => bloc.add(const SongsEvent.songsRequested())),
+                orElse: () => const ErrorTextOnScreen()),
       );
     }
     final extraChords = !versions.any((v) => v.isChords)

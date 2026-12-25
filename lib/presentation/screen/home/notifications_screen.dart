@@ -22,7 +22,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     FirebaseAnalytics.instance
         .logScreenView(screenName: 'Notifications screen');
-    Future.delayed(const Duration(seconds: 4)).then((value) => _markAsRead());
     super.initState();
   }
 
@@ -45,21 +44,34 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     .toList();
                 if (items.isEmpty)
                   return Center(child: Text('There is nothing here yet!'.tr()));
-                return ListView.separated(
-                  cacheExtent: 0,
-                  itemCount: items.length,
-                  itemBuilder: (_, index) => AnimationWrapper(
-                    child: NotificationCard(
-                      notification: items[index],
-                      onMarkAsRead: (id) => _markAsRead(id: id),
+                return Column(children: [
+                  if (items.any((item) => !item.isRead))
+                    Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.done_all),
+                          onPressed: () => _markAsRead(),
+                          label: Text('mark_all_read'.tr()),
+                        )),
+                  Expanded(
+                      child: ListView.separated(
+                    cacheExtent: 0,
+                    itemCount: items.length,
+                    itemBuilder: (_, index) => AnimationWrapper(
+                      child: NotificationCard(
+                        notification: items[index],
+                        onMarkAsRead: (id) => _markAsRead(id: id),
+                      ),
                     ),
-                  ),
-                  separatorBuilder: (_, __) =>
-                      const Divider(height: 1, indent: 51, endIndent: 16),
-                );
+                    separatorBuilder: (_, __) =>
+                        const Divider(height: 1, indent: 51, endIndent: 16),
+                  )),
+                ]);
               },
-              error: (message) => SingleChildScrollView(
-                  child: ErrorTextOnScreen(message: message)),
+              error: (message) => ErrorTextOnScreen(
+                  message: message,
+                  retry: () => getIt<NotificationsBloc>()
+                      .add(const NotificationsEvent.listRequested())),
             );
           },
         ),
@@ -67,7 +79,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  Future _markAsRead({String? id}) async {
+  void _markAsRead({String? id}) {
     getIt<NotificationsBloc>().add(NotificationsEvent.markAsReadRequested(
       id: id,
     ));

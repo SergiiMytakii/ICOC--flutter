@@ -155,6 +155,10 @@ void main() {
         expect(tester.widget<Text>(find.text(first)).style?.color,
             isNot(Colors.white));
 
+        await tester.pump(const Duration(seconds: 9));
+        await tester.pump(const Duration(seconds: 3));
+        expect(find.descendant(of: selected, matching: find.text(second)),
+            findsOneWidget);
         for (var i = 0; i < 3; i++) {
           await tester.dragFrom(const Offset(180, 400), const Offset(0, 160));
           await tester.pump();
@@ -198,6 +202,16 @@ void main() {
         expect(find.descendant(of: selected, matching: find.text(contacts)),
             findsOneWidget);
         expect(find.byIcon(Icons.auto_stories_outlined), findsOneWidget);
+        final navigator = Navigator.of(tester.element(find.byType(HomeScreen)));
+        navigator
+            .push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+        await tester.pumpAndSettle();
+        navigator.pop();
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 9));
+        await tester.pump(const Duration(seconds: 3));
+        expect(find.descendant(of: selected, matching: find.text(contacts)),
+            findsNothing);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       },

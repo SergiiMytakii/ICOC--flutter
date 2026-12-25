@@ -48,13 +48,11 @@ class DatabaseServiceFirebase implements FirebaseDataSource {
   }
 
   @override
-  Future<QuerySnapshot> postToFirebase(
+  Future<void> postToFirebase(
       String collectionName, Map<String, dynamic> data) async {
     final CollectionReference collection = db.collection(collectionName);
     final DocumentReference documentRef = collection.doc(data['id'].toString());
     await documentRef.set(data);
-    final QuerySnapshot snapshot = await collection.get();
-    return snapshot;
   }
 
   @override

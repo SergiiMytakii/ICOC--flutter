@@ -4,6 +4,5 @@ import 'package:icoc/domain/model/feedback/feedback_model.dart';
 
 abstract class FeedbackRepository {
   Future<Either<Failure, List<FeedbackModel>>> getFeedbackList();
-  Future<Either<Failure, List<FeedbackModel>>> insertFeedback(
-      String name, String feedback);
+  Future<Either<Failure, Unit>> insertFeedback(String name, String feedback);
 }

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,8 +7,7 @@ import 'package:icoc/presentation/screen/video/widget/video_card.dart';
 import 'package:icoc/presentation/widget/animation_wrapper.dart';
 import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:icoc/presentation/widget/custom_refresh_indicator.dart';
-import 'package:icoc/presentation/widget/error_text_on_screen.dart';
-import 'package:icoc/presentation/widget/no_content_warning.dart';
+import 'package:icoc/presentation/widget/content_notice.dart';
 
 class ListVideosScreen extends StatefulWidget {
   final String playlistId;
@@ -69,7 +69,13 @@ class _ListVideosState extends State<ListVideosScreen> {
         child: BlocBuilder<VideoBloc, VideoState>(
           bloc: _playlist,
           builder: (context, state) => state.maybeWhen(
-            empty: () => const NoContentWarning(),
+            empty: () => ContentNotice(
+              title: 'playlist_unavailable'.tr(),
+              icon: Icons.video_library_outlined,
+              actionLabel: 'video_list'.tr(),
+              onAction: () => Navigator.maybePop(context),
+              onRefresh: _getVideosList,
+            ),
             getVideosFromPlaylistSuccess: (youtubeVideos) {
               return ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -85,21 +91,17 @@ class _ListVideosState extends State<ListVideosScreen> {
             },
             loading: () =>
                 CustomRefreshIndicator(onRefresh: () => _getVideosList()),
-            error: (message) => _buildErrorWidget(message),
+            error: (_) => ContentNotice(
+              title: 'video_failure'.tr(),
+              icon: Icons.cloud_off_outlined,
+              actionLabel: 'comments_retry'.tr(),
+              onAction: _getVideosList,
+              onRefresh: _getVideosList,
+            ),
             orElse: () => const SizedBox.shrink(),
           ),
         ),
       ),
     );
-  }
-
-  RefreshIndicator _buildErrorWidget(String message) {
-    return RefreshIndicator.adaptive(
-        onRefresh: () => _getVideosList(),
-        child: ListView(
-          children: [
-            ErrorTextOnScreen(message: message),
-          ],
-        ));
   }
 }

@@ -1,4 +1,7 @@
-import 'package:bloc_test/bloc_test.dart';
+import 'dart:async';
+import 'package:dartz/dartz.dart' show Either, Left, Right, Unit, unit;
+import 'package:icoc/domain/repository/feedback_repository.dart';
+import 'package:icoc/core/errors/failures.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,11 +18,38 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_translations.dart';
 
-class _Feedback extends MockBloc<FeedbackEvent, FeedbackState>
-    implements FeedbackBloc {
-  final events = <FeedbackEvent>[];
+class _Feedback implements FeedbackRepository {
+  final entries = <(String, String)>[];
+  final first = Completer<Either<Failure, Unit>>();
   @override
-  void add(FeedbackEvent event) => events.add(event);
+  Future<Either<Failure, List<FeedbackModel>>> getFeedbackList() async =>
+      const Right([]);
+  @override
+  Future<Either<Failure, Unit>> insertFeedback(
+      String name, String feedback) async {
+    entries.add((name, feedback));
+    if (entries.length == 1) return first.future;
+    return const Right(unit);
+  }
+}
+
+class _DelayedFeedback extends _Feedback {
+  final initial = Completer<Either<Failure, List<FeedbackModel>>>();
+  int requests = 0;
+  @override
+  Future<Either<Failure, List<FeedbackModel>>> getFeedbackList() =>
+      requests++ == 0 ? initial.future : super.getFeedbackList();
+}
+
+_Feedback _setupForm() {
+  final repository = _Feedback();
+  final bloc = FeedbackBloc(repository);
+  getIt.registerSingleton<FeedbackBloc>(bloc);
+  addTearDown(() async {
+    await getIt.unregister<FeedbackBloc>();
+    await bloc.close();
+  });
+  return repository;
 }
 
 Future<void> render(WidgetTester tester, ThemeData theme, Widget home) async {
@@ -64,11 +94,22 @@ Future<void> openForm(WidgetTester tester, ThemeData theme) async {
 }
 
 void main() {
+  test('a late initial response cannot replace the refresh after submission',
+      () async {
+    final repo = _DelayedFeedback();
+    final bloc = FeedbackBloc(repo);
+    addTearDown(bloc.close);
+    final first = bloc.refresh();
+    repo.first.complete(const Right(unit));
+    await bloc.submit(name: 'Reader', feedback: 'Thank you');
+    await Future.delayed(Duration.zero);
+    repo.initial.complete(const Left(Failure.serverError()));
+    await first;
+    expect(bloc.state, isA<GetFeedbackListSuccessState>());
+  });
   testWidgets('Feedback preserves trimming and skips blank messages',
       (tester) async {
-    final feedback = _Feedback();
-    getIt.registerSingleton<FeedbackBloc>(feedback);
-    addTearDown(() => getIt.unregister<FeedbackBloc>());
+    final feedback = _setupForm();
     await openForm(tester, myLightTheme);
     Future<void> submit(String name, String message) async {
       final fields = find.byType(TextFormField);
@@ -76,16 +117,14 @@ void main() {
       await tester.enterText(fields.last, message);
       await tester.tap(find.widgetWithText(FilledButton, 'Отправить отзыв'));
       await tester.pumpAndSettle();
-      expect(find.byType(FeedbackForm), findsNothing);
+      expect(find.byType(FeedbackForm), findsOneWidget);
     }
 
     await submit('Мария', '   ');
-    expect(feedback.events, isEmpty);
-    await tester.tap(find.text('Open'));
-    await tester.pumpAndSettle();
+    expect(feedback.entries, isEmpty);
     await submit('   ', ' Спасибо! ');
-    expect(feedback.events,
-        [const FeedbackEvent.insertRequested(name: '', feedback: 'Спасибо!')]);
+    expect(feedback.entries, isEmpty);
+    expect(find.text('Please enter your name'.tr()), findsOneWidget);
   });
 
   for (final link in [
@@ -94,6 +133,7 @@ void main() {
   ]) {
     testWidgets('A notification opens $link and keeps its target',
         (tester) async {
+      final read = <String?>[];
       final router = GoRouter(routes: [
         GoRoute(
             path: '/',
@@ -108,8 +148,7 @@ void main() {
                             text: '<p>Проверьте <b>обновления</b></p>',
                             link: link),
                       ]),
-                      onMarkAsRead: (_) =>
-                          fail('The link must not also tap its parent'),
+                      onMarkAsRead: read.add,
                     )
                   ]),
                 )),
@@ -123,7 +162,9 @@ void main() {
       addTearDown(router.dispose);
       await render(tester, myDarkTheme,
           MaterialApp.router(routerConfig: router, theme: myDarkTheme));
-      await tester.tap(find.text('Открыть'));
+      await tester.tap(find.text(
+          link.contains('icoc.netlify.app') ? 'Открыть' : 'Новое сообщение'));
+      expect(read, ['1']);
       await tester.pumpAndSettle();
       expect(
           find.text(
@@ -159,9 +200,7 @@ void main() {
     testWidgets(
         'Feedback validation stays above the keyboard in ${theme.brightness}',
         (tester) async {
-      final feedback = _Feedback();
-      getIt.registerSingleton<FeedbackBloc>(feedback);
-      addTearDown(() => getIt.unregister<FeedbackBloc>());
+      final feedback = _setupForm();
       await openForm(tester, theme);
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       addTearDown(tester.view.resetViewInsets);
@@ -176,16 +215,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getBottomLeft(error).dy,
           lessThan(tester.getTopLeft(submit).dy));
-      expect(feedback.events, isEmpty);
+      expect(feedback.entries, isEmpty);
       final fields = find.byType(TextFormField);
       await tester.enterText(fields.first, ' Мария ');
       await tester.enterText(fields.last, ' Спасибо! ');
       await tester.pumpAndSettle();
       await tester.tap(submit);
+      await tester.pump();
+      expect(feedback.entries, [('Мария', 'Спасибо!')]);
+      expect(find.byType(FeedbackForm), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+          isNull);
+      feedback.first.complete(const Left(Failure.networkError()));
       await tester.pumpAndSettle();
-      expect(feedback.events, [
-        const FeedbackEvent.insertRequested(name: 'Мария', feedback: 'Спасибо!')
-      ]);
+      expect(
+          find.text(
+              'Ошибка сети. Пожалуйста, проверьте подключение к интернету.'),
+          findsOneWidget);
+      expect(find.text(' Спасибо! '), findsOneWidget);
+      expect(find.text(' Мария '), findsOneWidget);
+      await tester.tap(find.text('comments_retry'.tr()));
+      await tester.pumpAndSettle();
+      expect(feedback.entries, [('Мария', 'Спасибо!'), ('Мария', 'Спасибо!')]);
       expect(find.byType(FeedbackForm), findsNothing);
       expect(tester.takeException(), isNull);
     });

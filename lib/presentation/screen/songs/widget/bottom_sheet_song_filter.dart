@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:icoc/presentation/widget/language_filter_sheet.dart';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -25,7 +26,7 @@ class _BottomSheetSongsFilterState extends State<BottomSheetSongsFilter> {
   final songsUserLanguagesHandler = getIt<SongsUserLanguagesHandler>();
   @override
   void initState() {
-    allLanguages = songsUserLanguagesHandler.languages;
+    allLanguages = Map.of(songsUserLanguagesHandler.languages);
     primaryLang = songsUserLanguagesHandler.primaryLang;
     orderByTitle =
         getIt<LocalCache>().getBool(StorageKeys.orderByTitle) ?? true;
@@ -36,92 +37,85 @@ class _BottomSheetSongsFilterState extends State<BottomSheetSongsFilter> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height / 1.4 -
-            20 -
-            MediaQuery.viewPaddingOf(context).bottom,
-        child: Column(
+    final active =
+        allLanguages.keys.where((code) => allLanguages[code] == true).toList();
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Center(
+            child: Text(
+              'Sort by'.tr(),
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+        ),
+        Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Center(
-                child: Text(
-                  'Sort by'.tr(),
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-            ),
-            Row(
-              children: [
-                _sortButton('By number'.tr(), byTitle: false),
-                const SizedBox(width: 8),
-                _sortButton('By title'.tr(), byTitle: true),
-              ],
-            ),
-            const Divider(height: 32),
-            DefaultTextStyle(
-              style: theme.textTheme.labelMedium!.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              child: Row(children: [
-                const SizedBox(width: 48),
-                Expanded(child: Text('Language'.tr())),
-                Expanded(child: Text('Primary'.tr(), textAlign: TextAlign.end)),
-              ]),
-            ),
-            Expanded(
-              child: ListView.builder(
-                  itemCount: allLanguages.length,
-                  itemBuilder: (context, index) {
-                    final lang = allLanguages.keys.toList()[index];
-                    final isActive = allLanguages.values.toList()[index];
-                    final isPrimary = primaryLang == lang;
-                    return CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      secondary: isActive ? _primaryLangSwitch(lang) : null,
-                      title: Text(
-                        LanguageDisplayHelper.translatedDisplayName(lang),
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      value: isActive,
-                      key: ValueKey('$index'),
-                      onChanged: (val) {
-                        allLanguages[lang] = val ?? false;
-                        if (val! && songsUserLanguagesHandler.isOneActiveLang) {
-                          primaryLang = lang;
-                        }
-                        if (!val && isPrimary) {
-                          primaryLang = songsUserLanguagesHandler.primaryLang;
-                        }
-
-                        _saveAndRefresh();
-                      },
-                    );
-                  }),
-            ),
+            _sortButton('By number'.tr(), byTitle: false),
+            const SizedBox(width: 8),
+            _sortButton('By title'.tr(), byTitle: true),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _primaryLangSwitch(String label) {
-    return Switch.adaptive(
-        activeTrackColor: Theme.of(context).colorScheme.primary,
-        value: primaryLang == label,
-        onChanged: (val) {
-          setState(() {
-            if (val) {
-              primaryLang = label;
-            } else {
-              primaryLang = songsUserLanguagesHandler.primaryLang;
-            }
+        const Divider(height: 24),
+        Text('primary_hint'.tr(), style: theme.textTheme.bodySmall),
+        const LanguageNotificationHint(),
+        DefaultTextStyle(
+          style: theme.textTheme.labelMedium!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          child: Row(children: [
+            const SizedBox(width: 48),
+            Expanded(child: Text('Language'.tr())),
+            Expanded(child: Text('Primary'.tr(), textAlign: TextAlign.end)),
+          ]),
+        ),
+        RadioGroup<String>(
+          groupValue: primaryLang,
+          onChanged: (lang) {
+            if (lang == null) return;
+            setState(() => primaryLang = lang);
             _saveAndRefresh();
-          });
-        });
+          },
+          child: Column(children: [
+            for (final lang in allLanguages.keys)
+              Row(children: [
+                Expanded(
+                    child: CheckboxListTile(
+                  key: ValueKey(lang),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: active.contains(lang),
+                  title: Text(LanguageDisplayHelper.translatedDisplayName(lang),
+                      style: theme.textTheme.bodyLarge),
+                  onChanged: active.length == 1 && active.contains(lang)
+                      ? null
+                      : (value) {
+                          setState(() {
+                            allLanguages = {
+                              ...allLanguages,
+                              lang: value == true
+                            };
+                            if (allLanguages[primaryLang] != true) {
+                              primaryLang = allLanguages.keys.firstWhere(
+                                  (code) => allLanguages[code] == true);
+                            }
+                          });
+                          _saveAndRefresh();
+                        },
+                )),
+                if (active.contains(lang))
+                  Semantics(
+                      label:
+                          '${'Primary'.tr()} · ${LanguageDisplayHelper.translatedDisplayName(lang)}',
+                      child: Radio<String>(value: lang)),
+              ]),
+          ]),
+        ),
+      ],
+    );
   }
 
   Future<void> _saveAndRefresh() async {
@@ -130,7 +124,6 @@ class _BottomSheetSongsFilterState extends State<BottomSheetSongsFilter> {
     unawaited(getIt<PushNotificationService>()
         .syncTopicLangSubscriptionsFor('songbook', allLanguages));
     getIt<SongsBloc>().add(const SongsEvent.songsRequested());
-    setState(() {});
   }
 
   Widget _sortButton(String title, {required bool byTitle}) {

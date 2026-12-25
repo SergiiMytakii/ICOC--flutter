@@ -109,49 +109,44 @@ class _BibleVerseDialogState extends State<BibleVerseDialog> {
               if (_translations.isNotEmpty)
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: MediaQuery(
-                    data: MediaQuery.of(context).copyWith(
-                      textScaler: const TextScaler.linear(0.95),
-                    ),
-                    child: DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: 'Version'.tr(),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
+                  child: DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    isDense: false,
+                    decoration: InputDecoration(
+                      labelText: 'Version'.tr(),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
                       ),
-                      initialValue: _selectedTranslation,
-                      itemHeight: 48,
-                      menuMaxHeight: 320,
-                      iconSize: 20,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      items: _translations
-                          .map(
-                            (BibleTranslation translation) =>
-                                DropdownMenuItem<String>(
-                              value: translation.code,
-                              child: Text(
-                                _localizedName(context, translation),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (String? value) async {
-                        if (value == null || value == _selectedTranslation) {
-                          return;
-                        }
-                        setState(() {
-                          _selectedTranslation = value;
-                        });
-                        widget.onTranslationSelected?.call(value);
-                        await _loadVerse();
-                      },
                     ),
+                    initialValue: _selectedTranslation,
+                    menuMaxHeight: 320,
+                    iconSize: 20,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    items: _translations
+                        .map(
+                          (BibleTranslation translation) =>
+                              DropdownMenuItem<String>(
+                            value: translation.code,
+                            child: Text(
+                              _localizedName(context, translation),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (String? value) async {
+                      if (value == null || value == _selectedTranslation) {
+                        return;
+                      }
+                      setState(() {
+                        _selectedTranslation = value;
+                      });
+                      widget.onTranslationSelected?.call(value);
+                      await _loadVerse();
+                    },
                   ),
                 ),
               const SizedBox(height: 8),

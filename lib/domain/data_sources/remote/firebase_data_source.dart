@@ -11,6 +11,5 @@ abstract class FirebaseDataSource {
     Map<String, dynamic>? search,
     Map<String, bool>? orderBy,
   });
-  Future<QuerySnapshot> postToFirebase(
-      String collection, Map<String, dynamic> data);
+  Future<void> postToFirebase(String collection, Map<String, dynamic> data);
 }

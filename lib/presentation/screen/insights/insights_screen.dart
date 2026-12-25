@@ -1,3 +1,4 @@
+import 'package:icoc/presentation/widget/content_notice.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -105,6 +106,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<InsightsBloc>();
     return Scaffold(
       appBar: AppBar(
         title: SectionTitle('Insights'.tr()),
@@ -130,6 +132,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
             shouldAnimateForever: getIt<InsightsUserLanguagesHandler>()
                 .getActiveLanguages()
                 .isEmpty,
+            languageCount: getIt<InsightsUserLanguagesHandler>()
+                .getActiveLanguages()
+                .length,
+            primaryLanguage: getIt<InsightsUserLanguagesHandler>()
+                .getActiveLanguages()
+                .firstOrNull,
             onTap: () => showLangFilter(context),
           ),
         ],
@@ -164,7 +172,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           return state.when(
             initial: _buildPending,
             loading: _buildPending,
-            error: (message) => _InsightsEmptyState(
+            error: (message) => ContentNotice(
               onRefresh: _refresh,
               icon: Icons.error_outline,
               title: 'Error'.tr(),
@@ -191,7 +199,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               _syncRenderedPosts(
                   availableLanguages.isEmpty ? const [] : visiblePosts);
               if (availableLanguages.isEmpty) {
-                return _InsightsEmptyState(
+                return ContentNotice(
                   onRefresh: _refresh,
                   title: 'There is nothing here yet!'.tr(),
                   actionLabel: 'comments_refresh'.tr(),
@@ -199,12 +207,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 );
               }
               if (posts.isEmpty) {
-                return _InsightsEmptyState(
+                return ContentNotice(
                   onRefresh: _refresh,
                   icon: Icons.filter_alt_outlined,
                   title: 'There is nothing here yet!'.tr(),
                   subtitle: 'Add more languages in the filter.'.tr(),
-                  actionLabel: 'Filter languages'.tr(),
+                  actionLabel: 'choose_languages'.tr(),
                   onAction: () => showLangFilter(context),
                 );
               }
@@ -260,7 +268,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       ? _buildEmptyLikes()
       : const Center(child: CircularProgressIndicator.adaptive());
 
-  Widget _buildEmptyLikes() => _InsightsEmptyState(
+  Widget _buildEmptyLikes() => ContentNotice(
         onRefresh: _refresh,
         icon: Icons.favorite_border,
         title: 'insights_no_liked_title'.tr(),
@@ -506,62 +514,3 @@ Future<void> showLangFilter(BuildContext context) => showLanguageFilter(
     BlocProvider.value(
         value: context.read<InsightsBloc>(),
         child: const BottomSheetInsightsFilter()));
-
-class _InsightsEmptyState extends StatelessWidget {
-  const _InsightsEmptyState({
-    required this.onRefresh,
-    required this.title,
-    required this.onAction,
-    required this.actionLabel,
-    this.icon = Icons.perm_media_outlined,
-    this.subtitle,
-  });
-
-  final Future<void> Function() onRefresh;
-  final String title;
-  final String? subtitle;
-  final String actionLabel;
-  final VoidCallback onAction;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return RefreshIndicator.adaptive(
-      onRefresh: onRefresh,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 44, color: theme.colorScheme.primary),
-                  const SizedBox(height: 16),
-                  Text(title,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w600)),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 8),
-                    Text(subtitle!,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant)),
-                  ],
-                  const SizedBox(height: 24),
-                  FilledButton(
-                      onPressed: onAction,
-                      child: Text(actionLabel, textAlign: TextAlign.center)),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

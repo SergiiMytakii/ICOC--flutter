@@ -23,7 +23,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   void initState() {
     FirebaseAnalytics.instance.logScreenView(screenName: 'Feedback');
 
-    getIt<FeedbackBloc>().add(const FeedbackEvent.listRequested());
+    getIt<FeedbackBloc>().refresh();
     super.initState();
   }
 
@@ -49,8 +49,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                           separatorBuilder: (_, __) => const Divider(
                               height: 1, indent: 16, endIndent: 16),
                         ),
-                  error: (message) => SingleChildScrollView(
-                      child: ErrorTextOnScreen(message: message)),
+                  error: (message) => ErrorTextOnScreen(
+                      message: message, retry: getIt<FeedbackBloc>().refresh),
                 ),
               )),
               Padding(

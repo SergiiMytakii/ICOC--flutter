@@ -296,8 +296,7 @@ void main() {
       InsightsCommentsState.loaded(
         postId: 'post-1',
         comments: <InsightComment>[],
-        actionMessage:
-            'Server error. Please check your internet connection and try again.',
+        actionMessage: 'serverError',
       ),
     ],
   );

@@ -23,16 +23,30 @@ class _FeedbackFormState extends State<FeedbackForm> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    final feedback = _feedback.text.trim();
-    if (feedback.isNotEmpty) {
-      getIt<FeedbackBloc>().add(FeedbackEvent.insertRequested(
-        feedback: feedback,
-        name: _name.text.trim(),
-      ));
+  bool _sending = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    if (_sending || !_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    final error = await getIt<FeedbackBloc>().submit(
+      name: _name.text.trim(),
+      feedback: _feedback.text.trim(),
+    );
+    if (!mounted) return;
+    if (error == null) {
+      if (ModalRoute.of(context)?.isCurrent == true)
+        Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _sending = false;
+        _error = error;
+      });
     }
-    Navigator.of(context).pop();
   }
 
   @override
@@ -72,6 +86,7 @@ class _FeedbackFormState extends State<FeedbackForm> {
                                 color: theme.colorScheme.onSurfaceVariant)),
                         const SizedBox(height: 20),
                         TextFormField(
+                          readOnly: _sending,
                           controller: _name,
                           autofocus: true,
                           textInputAction: TextInputAction.next,
@@ -79,12 +94,14 @@ class _FeedbackFormState extends State<FeedbackForm> {
                           textCapitalization: TextCapitalization.words,
                           decoration: InputDecoration(
                               labelText: 'Your name'.tr(), errorMaxLines: 3),
-                          validator: (value) => value == null || value.isEmpty
-                              ? 'Please enter your name'.tr()
-                              : null,
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
+                                  ? 'Please enter your name'.tr()
+                                  : null,
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
+                          readOnly: _sending,
                           controller: _feedback,
                           keyboardType: TextInputType.multiline,
                           textCapitalization: TextCapitalization.sentences,
@@ -94,9 +111,10 @@ class _FeedbackFormState extends State<FeedbackForm> {
                               errorMaxLines: 3),
                           minLines: 3,
                           maxLines: 10,
-                          validator: (value) => value == null || value.isEmpty
-                              ? 'Please enter your feedback'.tr()
-                              : null,
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
+                                  ? 'Please enter your feedback'.tr()
+                                  : null,
                         ),
                         const SizedBox(height: 4),
                       ],
@@ -105,10 +123,23 @@ class _FeedbackFormState extends State<FeedbackForm> {
                 ),
               ),
               const SizedBox(height: 12),
+              if (_error != null)
+                Flexible(
+                    child: SingleChildScrollView(
+                        child: Text(_error!,
+                            style: TextStyle(color: theme.colorScheme.error)))),
               CustomButton(
-                  onPressed: _submit,
-                  child: Text('Submit Feedback'.tr(),
-                      textAlign: TextAlign.center)),
+                  onPressed: _sending ? null : _submit,
+                  child: _sending
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(
+                          (_error == null
+                                  ? 'Submit Feedback'
+                                  : 'comments_retry')
+                              .tr(),
+                          textAlign: TextAlign.center)),
             ],
           ),
         ),

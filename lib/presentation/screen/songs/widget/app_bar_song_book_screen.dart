@@ -10,12 +10,14 @@ import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/songs_bloc/songs_bloc.dart';
 import 'package:icoc/presentation/widget/animated_filter_button.dart';
 
-import 'package:icoc/presentation/widget/modal_bottom_sheet.dart';
+import 'package:icoc/presentation/widget/language_filter_sheet.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:icoc/core/routes/app_routes.dart';
 import 'package:icoc/presentation/screen/songs/widget/bottom_sheet_song_filter.dart';
 
 class SongBookAppbar extends StatefulWidget {
-  SongBookAppbar(this.callback, {super.key});
+  final TextEditingController controller;
+  SongBookAppbar(this.callback, {required this.controller, super.key});
 
   final Function callback;
 
@@ -30,10 +32,6 @@ class _SongBookAppbarState extends State<SongBookAppbar> {
 
   @override
   void initState() {
-    if (songsUserLanguagesHandler.getActiveLanguages().isEmpty) {
-      Future.delayed(const Duration(seconds: 3))
-          .then((_) => _showSelectLangBottomSheet());
-    }
     showTooltip();
     super.initState();
   }
@@ -65,12 +63,7 @@ class _SongBookAppbarState extends State<SongBookAppbar> {
     final colors = theme.colorScheme;
     final searchHeight = MediaQuery.textScalerOf(context).scale(16) * 1.5 + 20;
     return SliverAppBar(
-      title: Text(
-        'app_bar_title'.tr(),
-        maxLines: 2,
-        textAlign: TextAlign.center,
-        style: theme.textTheme.titleLarge!.copyWith(height: 1.15),
-      ),
+      title: SectionTitle('drawer_song_book'.tr()),
       centerTitle: true,
       actions: [
         Stack(
@@ -97,11 +90,13 @@ class _SongBookAppbarState extends State<SongBookAppbar> {
                 return AnimatedFilterIconButton(
                     shouldAnimateForever: shouldAnimate,
                     shouldAnimate: StorageKeys.shouldSongsFilterAnimate,
+                    languageCount:
+                        songsUserLanguagesHandler.getActiveLanguages().length,
                     primaryLanguage:
                         songsUserLanguagesHandler.getActiveLanguages().isEmpty
                             ? null
                             : songsUserLanguagesHandler.primaryLang,
-                    onTap: () => _showSelectLangBottomSheet());
+                    onTap: () => showSongFilter(context));
               },
             ),
           ],
@@ -119,6 +114,7 @@ class _SongBookAppbarState extends State<SongBookAppbar> {
             height: searchHeight + 8,
             padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
             child: CupertinoSearchTextField(
+              controller: widget.controller,
               onChanged: (val) {
                 widget.callback(val);
               },
@@ -139,20 +135,10 @@ class _SongBookAppbarState extends State<SongBookAppbar> {
       ),
     );
   }
-
-  Future<dynamic> _showSelectLangBottomSheet() {
-    return showModalBottomSheet(
-        scrollControlDisabledMaxHeightRatio: 2,
-        context: context,
-        backgroundColor: Colors.transparent,
-        builder: (BuildContext context) {
-          return ModalBottomSheet(
-              height: MediaQuery.of(context).size.height / 1.4,
-              blurBackground: false,
-              child: const BottomSheetSongsFilter());
-        });
-  }
 }
+
+Future<void> showSongFilter(BuildContext context) =>
+    showLanguageFilter(context, const BottomSheetSongsFilter());
 
 IconButton buildAddSongButton(BuildContext context) {
   return IconButton(

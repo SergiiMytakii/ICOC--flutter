@@ -48,10 +48,14 @@ class MyDrawer extends StatefulWidget {
 
 class _MyDrawerState extends State<MyDrawer> {
   static const _items = [
-    (icon: Icons.info, title: 'Terms of Use', route: TERMS_OF_USE),
+    (icon: Icons.settings, title: 'drawer_settings', route: SETTINGS),
     (icon: Icons.share, title: 'drawer_share_app', route: SHARE_APP_SCREEN),
     (icon: Icons.info, title: 'drawer_about_app', route: ABOUT_APP_SCREEN),
-    (icon: Icons.settings, title: 'drawer_settings', route: SETTINGS),
+    (
+      icon: Icons.description_outlined,
+      title: 'Terms of Use',
+      route: TERMS_OF_USE
+    ),
   ];
 
   late final List<Animation<Offset>> itemAnimations;

@@ -134,7 +134,7 @@ class _SongVersionTabState extends State<SongVersionTab>
                                     _transposeKey, _transpose.toDouble());
                               },
                               tooltip: 'Transpose down'.tr(),
-                              icon: const Icon(Icons.music_note_outlined),
+                              icon: const Icon(Icons.remove),
                             ),
                             Text(
                               '$_transpose',
@@ -155,7 +155,7 @@ class _SongVersionTabState extends State<SongVersionTab>
                                     _transposeKey, _transpose.toDouble());
                               },
                               tooltip: 'Transpose up'.tr(),
-                              icon: const Icon(Icons.music_note),
+                              icon: const Icon(Icons.add),
                             ),
                             const SizedBox(width: 16),
                             IconButton(

@@ -14,16 +14,11 @@ class Failure with _$Failure {
 
   String toUserFriendlyMessage() {
     return when(
-      serverError: () =>
-          'Server error. Please check your internet connection and try again.'
-              .tr(),
-      networkError: () =>
-          'Network error. Please check your internet connection.'.tr(),
+      serverError: () => 'serverError'.tr(),
+      networkError: () => 'networkError'.tr(),
       notFound: () => 'notFound'.tr(),
-      unknown: () =>
-          'An unknown error occurred. Please try again later. If the error persists, please contact the developer.'
-              .tr(),
-      openAiError: () => 'ChatGpt error. Please try again later.'.tr(),
+      unknown: () => 'unknown'.tr(),
+      openAiError: () => 'openAiError'.tr(),
       internal: () => 'internal'.tr(),
     );
   }

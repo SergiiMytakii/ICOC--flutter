@@ -59,7 +59,9 @@ class VideoBloc extends Bloc<VideoEvent, VideoState> {
     final Either<Failure, List<YoutubeVideo>> result =
         await videoRepository.fetchVideosFromPlaylist(event.playlistId);
     return result.fold(
-      (failure) => emit(VideoState.error(failure.toUserFriendlyMessage())),
+      (failure) => emit(failure is NotFound
+          ? const VideoState.empty()
+          : VideoState.error(failure.toUserFriendlyMessage())),
       (youtubeVideos) {
         if (youtubeVideos.isNotEmpty) {
           emit(VideoState.getVideosFromPlaylistSuccess(youtubeVideos));

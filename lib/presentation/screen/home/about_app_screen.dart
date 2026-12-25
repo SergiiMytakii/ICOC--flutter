@@ -32,7 +32,7 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
         if (!launched) {
           if (context.mounted) {
             AppToast.show(context,
-                title: 'Error'.tr(), body: 'Can\'t open Email app'.tr());
+                title: 'Error'.tr(), body: 'mail_failure'.tr());
           }
         }
       } else {
@@ -41,14 +41,13 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
         if (!launched) {
           if (context.mounted) {
             AppToast.show(context,
-                title: 'Error'.tr(), body: 'Can\'t open Email app'.tr());
+                title: 'Error'.tr(), body: 'mail_failure'.tr());
           }
         }
       }
     } catch (_) {
       if (context.mounted) {
-        AppToast.show(context,
-            title: 'Error'.tr(), body: 'Can\'t open Email app'.tr());
+        AppToast.show(context, title: 'Error'.tr(), body: 'mail_failure'.tr());
       }
     }
   }

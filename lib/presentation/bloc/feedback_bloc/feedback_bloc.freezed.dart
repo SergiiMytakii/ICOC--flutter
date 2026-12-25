@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'feedback_bloc.dart';
@@ -9,294 +9,9 @@ part of 'feedback_bloc.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
-
-/// @nodoc
-mixin _$FeedbackEvent {
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType && other is FeedbackEvent);
-  }
-
-  @override
-  int get hashCode => runtimeType.hashCode;
-
-  @override
-  String toString() {
-    return 'FeedbackEvent()';
-  }
-}
-
-/// @nodoc
-class $FeedbackEventCopyWith<$Res> {
-  $FeedbackEventCopyWith(FeedbackEvent _, $Res Function(FeedbackEvent) __);
-}
-
-/// Adds pattern-matching-related methods to [FeedbackEvent].
-extension FeedbackEventPatterns on FeedbackEvent {
-  /// A variant of `map` that fallback to returning `orElse`.
-  ///
-  /// It is equivalent to doing:
-  /// ```dart
-  /// switch (sealedClass) {
-  ///   case final Subclass value:
-  ///     return ...;
-  ///   case _:
-  ///     return orElse();
-  /// }
-  /// ```
-
-  @optionalTypeArgs
-  TResult maybeMap<TResult extends Object?>({
-    TResult Function(FeedbackListRequested value)? listRequested,
-    TResult Function(InsertFeedbackRequested value)? insertRequested,
-    required TResult orElse(),
-  }) {
-    final _that = this;
-    switch (_that) {
-      case FeedbackListRequested() when listRequested != null:
-        return listRequested(_that);
-      case InsertFeedbackRequested() when insertRequested != null:
-        return insertRequested(_that);
-      case _:
-        return orElse();
-    }
-  }
-
-  /// A `switch`-like method, using callbacks.
-  ///
-  /// Callbacks receives the raw object, upcasted.
-  /// It is equivalent to doing:
-  /// ```dart
-  /// switch (sealedClass) {
-  ///   case final Subclass value:
-  ///     return ...;
-  ///   case final Subclass2 value:
-  ///     return ...;
-  /// }
-  /// ```
-
-  @optionalTypeArgs
-  TResult map<TResult extends Object?>({
-    required TResult Function(FeedbackListRequested value) listRequested,
-    required TResult Function(InsertFeedbackRequested value) insertRequested,
-  }) {
-    final _that = this;
-    switch (_that) {
-      case FeedbackListRequested():
-        return listRequested(_that);
-      case InsertFeedbackRequested():
-        return insertRequested(_that);
-    }
-  }
-
-  /// A variant of `map` that fallback to returning `null`.
-  ///
-  /// It is equivalent to doing:
-  /// ```dart
-  /// switch (sealedClass) {
-  ///   case final Subclass value:
-  ///     return ...;
-  ///   case _:
-  ///     return null;
-  /// }
-  /// ```
-
-  @optionalTypeArgs
-  TResult? mapOrNull<TResult extends Object?>({
-    TResult? Function(FeedbackListRequested value)? listRequested,
-    TResult? Function(InsertFeedbackRequested value)? insertRequested,
-  }) {
-    final _that = this;
-    switch (_that) {
-      case FeedbackListRequested() when listRequested != null:
-        return listRequested(_that);
-      case InsertFeedbackRequested() when insertRequested != null:
-        return insertRequested(_that);
-      case _:
-        return null;
-    }
-  }
-
-  /// A variant of `when` that fallback to an `orElse` callback.
-  ///
-  /// It is equivalent to doing:
-  /// ```dart
-  /// switch (sealedClass) {
-  ///   case Subclass(:final field):
-  ///     return ...;
-  ///   case _:
-  ///     return orElse();
-  /// }
-  /// ```
-
-  @optionalTypeArgs
-  TResult maybeWhen<TResult extends Object?>({
-    TResult Function()? listRequested,
-    TResult Function(String feedback, String name)? insertRequested,
-    required TResult orElse(),
-  }) {
-    final _that = this;
-    switch (_that) {
-      case FeedbackListRequested() when listRequested != null:
-        return listRequested();
-      case InsertFeedbackRequested() when insertRequested != null:
-        return insertRequested(_that.feedback, _that.name);
-      case _:
-        return orElse();
-    }
-  }
-
-  /// A `switch`-like method, using callbacks.
-  ///
-  /// As opposed to `map`, this offers destructuring.
-  /// It is equivalent to doing:
-  /// ```dart
-  /// switch (sealedClass) {
-  ///   case Subclass(:final field):
-  ///     return ...;
-  ///   case Subclass2(:final field2):
-  ///     return ...;
-  /// }
-  /// ```
-
-  @optionalTypeArgs
-  TResult when<TResult extends Object?>({
-    required TResult Function() listRequested,
-    required TResult Function(String feedback, String name) insertRequested,
-  }) {
-    final _that = this;
-    switch (_that) {
-      case FeedbackListRequested():
-        return listRequested();
-      case InsertFeedbackRequested():
-        return insertRequested(_that.feedback, _that.name);
-    }
-  }
-
-  /// A variant of `when` that fallback to returning `null`
-  ///
-  /// It is equivalent to doing:
-  /// ```dart
-  /// switch (sealedClass) {
-  ///   case Subclass(:final field):
-  ///     return ...;
-  ///   case _:
-  ///     return null;
-  /// }
-  /// ```
-
-  @optionalTypeArgs
-  TResult? whenOrNull<TResult extends Object?>({
-    TResult? Function()? listRequested,
-    TResult? Function(String feedback, String name)? insertRequested,
-  }) {
-    final _that = this;
-    switch (_that) {
-      case FeedbackListRequested() when listRequested != null:
-        return listRequested();
-      case InsertFeedbackRequested() when insertRequested != null:
-        return insertRequested(_that.feedback, _that.name);
-      case _:
-        return null;
-    }
-  }
-}
-
-/// @nodoc
-
-class FeedbackListRequested implements FeedbackEvent {
-  const FeedbackListRequested();
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType && other is FeedbackListRequested);
-  }
-
-  @override
-  int get hashCode => runtimeType.hashCode;
-
-  @override
-  String toString() {
-    return 'FeedbackEvent.listRequested()';
-  }
-}
-
-/// @nodoc
-
-class InsertFeedbackRequested implements FeedbackEvent {
-  const InsertFeedbackRequested({required this.feedback, required this.name});
-
-  final String feedback;
-  final String name;
-
-  /// Create a copy of FeedbackEvent
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @pragma('vm:prefer-inline')
-  $InsertFeedbackRequestedCopyWith<InsertFeedbackRequested> get copyWith =>
-      _$InsertFeedbackRequestedCopyWithImpl<InsertFeedbackRequested>(
-          this, _$identity);
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is InsertFeedbackRequested &&
-            (identical(other.feedback, feedback) ||
-                other.feedback == feedback) &&
-            (identical(other.name, name) || other.name == name));
-  }
-
-  @override
-  int get hashCode => Object.hash(runtimeType, feedback, name);
-
-  @override
-  String toString() {
-    return 'FeedbackEvent.insertRequested(feedback: $feedback, name: $name)';
-  }
-}
-
-/// @nodoc
-abstract mixin class $InsertFeedbackRequestedCopyWith<$Res>
-    implements $FeedbackEventCopyWith<$Res> {
-  factory $InsertFeedbackRequestedCopyWith(InsertFeedbackRequested value,
-          $Res Function(InsertFeedbackRequested) _then) =
-      _$InsertFeedbackRequestedCopyWithImpl;
-  @useResult
-  $Res call({String feedback, String name});
-}
-
-/// @nodoc
-class _$InsertFeedbackRequestedCopyWithImpl<$Res>
-    implements $InsertFeedbackRequestedCopyWith<$Res> {
-  _$InsertFeedbackRequestedCopyWithImpl(this._self, this._then);
-
-  final InsertFeedbackRequested _self;
-  final $Res Function(InsertFeedbackRequested) _then;
-
-  /// Create a copy of FeedbackEvent
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  $Res call({
-    Object? feedback = null,
-    Object? name = null,
-  }) {
-    return _then(InsertFeedbackRequested(
-      feedback: null == feedback
-          ? _self.feedback
-          : feedback // ignore: cast_nullable_to_non_nullable
-              as String,
-      name: null == name
-          ? _self.name
-          : name // ignore: cast_nullable_to_non_nullable
-              as String,
-    ));
-  }
-}
 
 /// @nodoc
 mixin _$FeedbackState {
@@ -577,7 +292,7 @@ class FeedbackLoadingState implements FeedbackState {
 /// @nodoc
 
 class GetFeedbackListSuccessState implements FeedbackState {
-  const GetFeedbackListSuccessState(final List<FeedbackModel> feedbacks)
+  const GetFeedbackListSuccessState(List<FeedbackModel> feedbacks)
       : _feedbacks = feedbacks;
 
   final List<FeedbackModel> _feedbacks;
@@ -600,13 +315,14 @@ class GetFeedbackListSuccessState implements FeedbackState {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is GetFeedbackListSuccessState &&
-            const DeepCollectionEquality()
-                .equals(other._feedbacks, _feedbacks));
+            const DeepCollectionEquality().equals(other.feedbacks, _feedbacks));
   }
 
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, const DeepCollectionEquality().hash(_feedbacks));
+  int get hashCode {
+    return Object.hash(
+        runtimeType, const DeepCollectionEquality().hash(_feedbacks));
+  }
 
   @override
   String toString() {
@@ -671,7 +387,9 @@ class FeedbackErrorState implements FeedbackState {
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, message);
+  int get hashCode {
+    return Object.hash(runtimeType, message);
+  }
 
   @override
   String toString() {

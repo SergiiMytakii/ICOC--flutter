@@ -136,11 +136,20 @@ void main() {
         await tester.tap(find.text('Венгерский'));
         await tester.pumpAndSettle();
         expect(languages, {'ru': !onlyOne, 'hu': true});
-        expect(
-            tester
-                .widgetList<Checkbox>(find.byType(Checkbox))
-                .map((box) => box.value),
-            [!onlyOne, true]);
+        if (onlyOne) {
+          expect(find.byType(Checkbox), findsNothing);
+          expect(
+              tester
+                  .widget<RadioGroup<String>>(find.byType(RadioGroup<String>))
+                  .groupValue,
+              'hu');
+        } else {
+          expect(
+              tester
+                  .widgetList<Checkbox>(find.byType(Checkbox))
+                  .map((box) => box.value),
+              [!onlyOne, true]);
+        }
       });
     }
   }

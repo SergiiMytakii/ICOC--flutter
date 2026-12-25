@@ -539,7 +539,7 @@ void main() {
     expect: () => <InsightsState>[
       const InsightsState.loading(),
       const InsightsState.error(
-        'Server error. Please check your internet connection and try again.',
+        'serverError',
       ),
     ],
   );

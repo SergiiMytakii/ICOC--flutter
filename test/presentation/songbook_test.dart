@@ -13,19 +13,25 @@ import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/screen/songs/widget/song_card.dart';
 import 'package:icoc/presentation/screen/songs/widget/song_card_highlighting.dart';
 import 'package:icoc/theme.dart';
+import 'package:icoc/core/user_languages.dart';
 
 import 'test_translations.dart';
 
 class _Cache extends Fake implements LocalCache {
   @override
   double? getDouble(String key) => null;
+  @override
+  Map<String, dynamic>? getMap(String key) => {'en': true};
 
   @override
   String? getString(String key) => 'en';
 }
 
 void main() {
-  setUp(() => getIt.registerSingleton<LocalCache>(_Cache()));
+  setUp(() {
+    final cache = getIt.registerSingleton<LocalCache>(_Cache());
+    getIt.registerSingleton(SongsUserLanguagesHandler(cache));
+  });
   tearDown(() => getIt.reset());
 
   for (final theme in [myLightTheme, myDarkTheme]) {
@@ -90,7 +96,7 @@ void main() {
       expect(tester.widget<Text>(find.text(title)).maxLines, 2);
       expect(tester.widget<Text>(find.text('Preview')).style?.color,
           colors.onSurfaceVariant);
-      expect(tester.widget<Icon>(find.byIcon(Icons.play_circle_outline)).color,
+      expect(tester.widget<Icon>(find.byIcon(Icons.videocam_outlined)).color,
           colors.onSurfaceVariant);
       expect(
           tester.widget<Icon>(find.byIcon(Icons.circle)).color, colors.error);

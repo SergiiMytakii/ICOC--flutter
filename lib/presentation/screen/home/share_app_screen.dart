@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
@@ -87,9 +88,19 @@ class _StoreLinkState extends State<_StoreLink> {
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
-                Text(widget.url,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      alignment: Alignment.centerLeft),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: widget.url));
+                    if (context.mounted)
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Copied to clipboard'.tr())));
+                  },
+                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  label: Text('copy_link'.tr()),
+                ),
               ],
             )),
           ],

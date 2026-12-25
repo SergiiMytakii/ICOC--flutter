@@ -43,6 +43,7 @@ class MenuItemCard extends StatelessWidget {
               child: AutoSizeText(
                 item.title.tr(context: context),
                 maxLines: 3,
+                wrapWords: false,
                 style: TextStyle(
                   fontSize: 30,
                   height: 1.16,

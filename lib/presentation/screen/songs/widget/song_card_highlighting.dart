@@ -16,6 +16,7 @@ class SongCardWithHighlighting extends StatelessWidget {
     // A snippet can start in the middle of an HTML tag.
     return SongListTile(
       id: song.id,
+      language: song.lang,
       title: song.title,
       preview: preview.substring(preview.indexOf('>') + 1),
       searchResult: true,

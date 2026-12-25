@@ -40,88 +40,118 @@ class SongsBloc extends Bloc<SongsEvent, SongsState> {
   final NewItemsLocalStore _newItemsStore;
   List<SongModel> allSongs = [];
   List<SongModel> rawSongs = [];
+  String? _number;
+  String? _text;
+  int _catalogRevision = 0;
+  int _searchRevision = 0;
+  bool _loadingCatalog = false;
+  Future<Either<Failure, bool>>? _indexing;
+  bool get searching => _number != null || _text != null;
 
   Future<void> _onSongsRequested(
     _SongsRequested event,
     Emitter<SongsState> emit,
   ) async {
+    final revision = ++_catalogRevision;
+    _loadingCatalog = true;
+    ++_searchRevision;
     emit(const SongsState.loading());
-    final result = await _fetchSongs();
-    return result.fold(
-      (failure) {
+    final result = await songsRepositoryImpl.getSongs();
+    if (revision != _catalogRevision) return;
+    await result.fold<Future<void>>(
+      (failure) async {
+        _loadingCatalog = false;
         emit(SongsState.error(failure.toUserFriendlyMessage()));
       },
-      (songs) {
-        if (songs.isNotEmpty) {
-          allSongs = songs;
-          songsRepositoryImpl.insertAllSongsToLocalTable(songs);
-          final currentIds = songs.map((s) => s.id).toSet();
-          final newSongIds = _newItemsStore.computeNewSongIds(currentIds);
-          emit(SongsState.success(
-            songs: songs,
-            unreadCount: newSongIds.length,
-            newSongIds: newSongIds,
-          ));
-        } else {
+      (songs) async {
+        await updateStoredLanguages(songs, songsUserLanguagesHandler);
+        final filtered =
+            await filterSongsByLang(songs, songsUserLanguagesHandler);
+        final ordered = await orderSongs(filtered, songsUserLanguagesHandler);
+        if (revision != _catalogRevision) return;
+        _loadingCatalog = false;
+        rawSongs = songs;
+        allSongs = ordered;
+        if (ordered.isEmpty) {
           emit(const SongsState.empty());
+          return;
         }
+        _indexing = songsRepositoryImpl.insertAllSongsToLocalTable(ordered);
+        if (_text != null) {
+          await _searchText(_text!, emit);
+          return;
+        }
+        final newIds =
+            _newItemsStore.computeNewSongIds(ordered.map((s) => s.id).toSet());
+        emit(SongsState.success(
+            songs: _matchingNumbers(),
+            unreadCount: newIds.length,
+            newSongIds: newIds));
       },
     );
   }
 
+  List<SongModel> _matchingNumbers() => _number == null
+      ? allSongs
+      : allSongs.where((song) => song.id.toString() == _number).toList();
+
   Future<void> _onSearchByNumber(
       _SearchSongByNumber event, Emitter<SongsState> emit) async {
-    final (int prevUnread, Set<int> prevNewIds) = state.maybeWhen(
-      success: (songs, unreadCount, newSongIds) => (unreadCount, newSongIds),
-      orElse: () => (0, const <int>{}),
-    );
-    emit(const SongsState.loading());
-    if (allSongs.isNotEmpty) {
-      final searchResults = allSongs
-          .where((song) => song.id.toString() == event.query.trim())
-          .toList();
-      emit(SongsState.success(
-        songs: searchResults,
-        unreadCount: prevUnread,
-        newSongIds: prevNewIds,
-      ));
-    } else {
-      final result = await songsRepositoryImpl.getSongs();
-      return result.fold(
-        (failure) {
-          emit(SongsState.error(failure.toUserFriendlyMessage()));
-        },
-        (songs) {
-          final searchResults = songs
-              .where((song) => song.id.toString() == event.query.trim())
-              .toList();
-          emit(SongsState.success(
-            songs: searchResults,
-            unreadCount: prevUnread,
-            newSongIds: prevNewIds,
-          ));
-        },
-      );
+    _text = null;
+    _number = event.query.trim();
+    ++_searchRevision;
+    if (_loadingCatalog) return;
+    if (allSongs.isEmpty) {
+      add(const SongsEvent.songsRequested());
+      return;
     }
+    emit(SongsState.success(
+        songs: _matchingNumbers(),
+        newSongIds:
+            state.whenOrNull(success: (_, __, ids) => ids) ?? const {}));
   }
 
   Future<void> _onClearSearch(
       _SearchSongClear event, Emitter<SongsState> emit) async {
-    emit(const SongsState.initial());
+    _text = _number = null;
+    ++_searchRevision;
+    if (_loadingCatalog) return;
+    if (allSongs.isEmpty) {
+      add(const SongsEvent.songsRequested());
+    } else {
+      emit(SongsState.success(
+          songs: allSongs,
+          newSongIds:
+              state.whenOrNull(success: (_, __, ids) => ids) ?? const {}));
+    }
   }
 
   Future<void> _onSearchByText(
       _SearchSongByText event, Emitter<SongsState> emit) async {
+    _number = null;
+    _text = event.query.trim();
+    if (_loadingCatalog) return;
+    if (allSongs.isEmpty) {
+      add(const SongsEvent.songsRequested());
+      return;
+    }
+    await _searchText(_text!, emit);
+  }
+
+  Future<void> _searchText(String query, Emitter<SongsState> emit) async {
+    final revision = ++_searchRevision;
     emit(const SongsState.loading());
-    final result =
-        await songsRepositoryImpl.getSearchResult(event.query.trim());
-    return result.fold(
-      (failure) {
-        emit(SongsState.error(failure.toUserFriendlyMessage()));
-      },
-      (searchResult) {
-        emit(SongsState.searchSuccess(searchResult));
-      },
+    final indexed = await _indexing;
+    if (revision != _searchRevision) return;
+    if (indexed != null && !indexed.getOrElse(() => false)) {
+      emit(SongsState.error(const Failure.internal().toUserFriendlyMessage()));
+      return;
+    }
+    final result = await songsRepositoryImpl.getSearchResult(query);
+    if (revision != _searchRevision) return;
+    result.fold(
+      (failure) => emit(SongsState.error(failure.toUserFriendlyMessage())),
+      (matches) => emit(SongsState.searchSuccess(matches)),
     );
   }
 
@@ -136,6 +166,7 @@ class SongsBloc extends Bloc<SongsEvent, SongsState> {
     final updatedNewIds = Set<int>.from(loadedState.newSongIds)..remove(songId);
     final known = _newItemsStore.getKnownSongIds()..add(songId);
     await _newItemsStore.saveKnownSongIds(known);
+    if (!identical(loadedState, state)) return;
     emit(loadedState.copyWith(
       unreadCount: updatedNewIds.length,
       newSongIds: updatedNewIds,
@@ -154,24 +185,8 @@ class SongsBloc extends Bloc<SongsEvent, SongsState> {
       ..addAll(loadedState.songs.map((song) => song.id));
     await _newItemsStore.saveKnownSongIds(known);
 
-    if (loadedState.unreadCount == 0) return;
+    if (!identical(loadedState, state) || loadedState.unreadCount == 0) return;
     emit(loadedState.copyWith(unreadCount: 0));
-  }
-
-  Future<Either<Failure, List<SongModel>>> _fetchSongs() async {
-    final result = await songsRepositoryImpl.getSongs();
-    return result.fold(
-      (failure) => Left(failure),
-      (songs) async {
-        rawSongs = songs;
-        await updateStoredLanguages(rawSongs, songsUserLanguagesHandler);
-        final filteredSongs =
-            await filterSongsByLang(rawSongs, songsUserLanguagesHandler);
-        final orderedSongs =
-            await orderSongs(filteredSongs, songsUserLanguagesHandler);
-        return Right(orderedSongs);
-      },
-    );
   }
 }
 

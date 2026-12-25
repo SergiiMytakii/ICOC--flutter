@@ -195,8 +195,8 @@ void main() {
       expect(tint(), accent);
       await tester.pump(const Duration(milliseconds: 500));
       expect(tint(), isNot(accent));
-      expect(tester.widget<Text>(find.text('ru')).style?.color, tint());
-      await tester.tap(find.text('ru'));
+      expect(tester.widget<Text>(find.text('RU')).style?.color, tint());
+      await tester.tap(find.text('RU'));
       await tester.pumpAndSettle();
       expect(opens, 1);
       expect(cache.getBool('hint'), isFalse);

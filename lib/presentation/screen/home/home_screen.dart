@@ -32,6 +32,8 @@ class _HomeScreenState extends State<HomeScreen>
 
   List<MenuItem> items = HomeScreenMenuItems.items();
   (bool, bool) _visibility = (true, true);
+  final _carousel = CarouselSliderController();
+  bool _manualSelection = false;
   final selectedIndex = ValueNotifier<int>(0);
   final isDrawerOpenNotifier = ValueNotifier<bool>(false);
   final angleNotifier = ValueNotifier<double>(0);
@@ -39,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) == false) _manualSelection = false;
     final settings = context.watch<HomeMenuCubit>().state;
     final visibility = (settings.showComics, settings.showContacts);
     if (_visibility == visibility) return;
@@ -162,18 +165,21 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  GestureDetector _buildCarousel(Size screenSize) {
-    return GestureDetector(
-      onTap: () {
-        context.go('/${items[selectedIndex.value].routeName}');
+  Widget _buildCarousel(Size screenSize) {
+    return Listener(
+      onPointerDown: (_) {
+        _manualSelection = true;
+        _carousel.stopAutoPlay();
       },
       child: CarouselSlider(
+        controller: _carousel,
         key: ValueKey(_visibility),
         options: CarouselOptions(
           initialPage: selectedIndex.value,
           height: screenSize.height * 0.62,
           enlargeFactor: 0.52,
-          autoPlay: true,
+          autoPlay: !_manualSelection,
+          pauseAutoPlayOnTouch: false,
           enlargeCenterPage: true,
           autoPlayInterval: const Duration(seconds: 8),
           viewportFraction: 0.33,
@@ -192,8 +198,11 @@ class _HomeScreenState extends State<HomeScreen>
           for (final (index, item) in items.indexed)
             ValueListenableBuilder<int>(
               valueListenable: selectedIndex,
-              builder: (context, selected, _) =>
-                  MenuItemCard(item, selected: selected == index),
+              builder: (context, selected, _) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => context.go('/${item.routeName}'),
+                child: MenuItemCard(item, selected: selected == index),
+              ),
             ),
         ],
       ),

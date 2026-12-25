@@ -244,8 +244,9 @@ void main() {
       expect(frame.left, 0);
       expect(frame.top, tester.getBottomLeft(find.byType(AppBar)).dy);
       expect(frame.contains(tester.getCenter(find.text('Автор'))), isTrue);
-      expect(
-          frame.contains(tester.getCenter(find.byTooltip('Открыть'))), isTrue);
+      expect(frame.contains(tester.getCenter(find.byTooltip('Открыть запись'))),
+          isTrue);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
       await tester.tap(find.descendant(
           of: find.byType(AppBar),
           matching: find.byIcon(Icons.favorite_border)));

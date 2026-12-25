@@ -16,7 +16,7 @@ import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:icoc/presentation/widget/custom_refresh_indicator.dart';
 import 'package:icoc/presentation/widget/error_text_on_screen.dart';
 import 'package:icoc/presentation/widget/language_filter_sheet.dart';
-import 'package:icoc/presentation/widget/no_content_warning.dart';
+import 'package:icoc/presentation/widget/content_notice.dart';
 
 class ListTopicsScreen extends StatefulWidget {
   ListTopicsScreen({super.key});
@@ -50,25 +50,12 @@ class _ListTopicsScreenState extends State<ListTopicsScreen> {
               _getTopicsList();
               return const SizedBox.shrink();
             },
-            empty: () {
-              Future.delayed(const Duration(seconds: 3))
-                  .then((_) => _showLangFilter());
-              return SizedBox(
-                  height: MediaQuery.of(context).size.height,
-                  child: const NoContentWarning());
-            },
+            empty: () => ContentNotice.languages(_showLangFilter),
             getVideoListSuccess: (playlists) => _buildBody(playlists),
             loading: () =>
                 CustomRefreshIndicator(onRefresh: () => _getTopicsList()),
-            error: (message) => Scaffold(
-              body: RefreshIndicator.adaptive(
-                  onRefresh: _getTopicsList,
-                  child: ListView(
-                    children: [
-                      ErrorTextOnScreen(message: message),
-                    ],
-                  )),
-            ),
+            error: (message) =>
+                ErrorTextOnScreen(message: message, retry: _getTopicsList),
             getVideosFromPlaylistSuccess: (_) =>
                 _buildBody(getIt<VideoBloc>().playlists),
           );
@@ -104,6 +91,9 @@ class _ListTopicsScreenState extends State<ListTopicsScreen> {
                     .getActiveLanguages()
                     .isEmpty,
                 onTap: () => _showLangFilter(),
+                languageCount: getIt<VideosUserLanguagesHandler>()
+                    .getActiveLanguages()
+                    .length,
                 primaryLanguage: getIt<VideosUserLanguagesHandler>()
                     .getActiveLanguages()
                     .firstOrNull),
@@ -138,7 +128,7 @@ class _ListTopicsScreenState extends State<ListTopicsScreen> {
                   );
                 },
               ))
-          : const NoContentWarning(),
+          : ContentNotice.languages(_showLangFilter),
     );
   }
 

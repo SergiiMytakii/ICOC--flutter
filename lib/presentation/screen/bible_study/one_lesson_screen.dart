@@ -5,7 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_html/flutter_html.dart' as html;
 import 'package:icoc/core/constants.dart';
 import 'package:icoc/domain/model/bible_study/bible_study.dart';
-import 'package:icoc/core/helpers/linkify_bible_references.dart';
+import 'package:icoc/core/helpers/bible_reference_link_handler.dart';
 import 'package:icoc/presentation/bloc/bible_study_bloc/bible_study_bloc.dart';
 import 'package:icoc/presentation/bloc/font_size_bloc/font_size_bloc.dart';
 import 'package:icoc/core/helpers/extract_text_from_html.dart';
@@ -90,9 +90,9 @@ class _OneLessonScreenState extends State<OneLessonScreen>
               if (topic == null || lesson == null) {
                 return const Scaffold(body: ErrorTextOnScreen());
               }
-              final lessonHtml = BibleReferenceLinkifier.linkifyByLanguage(
-                htmlContent: lesson.text,
-                language: topic.lang,
+              final lessonHtml = BibleReferenceLinkHandler.preprocessHtml(
+                lesson.text,
+                langHint: topic.lang.name,
               );
               _tryRestore();
               return Scaffold(
@@ -126,8 +126,15 @@ class _OneLessonScreenState extends State<OneLessonScreen>
                                   fontSize: fontSize ?? 14,
                                   child: html.Html(
                                     data: lessonHtml,
-                                    onLinkTap: (url, __, ___) {
-                                      launchUrl(Uri.parse(url ?? ''));
+                                    onLinkTap: (url, __, ___) async {
+                                      if (url == null || url.isEmpty) return;
+                                      final handled =
+                                          await BibleReferenceLinkHandler
+                                              .handleLinkTap(context,
+                                                  url: url,
+                                                  langHint: topic.lang.name);
+                                      if (!handled && context.mounted)
+                                        await launchUrl(Uri.parse(url));
                                     },
                                     style:
                                         readingStyles(context, fontSize ?? 14),
@@ -142,8 +149,13 @@ class _OneLessonScreenState extends State<OneLessonScreen>
                     )),
               );
             },
-            error: (message) => ErrorTextOnScreen(message: message),
-            empty: () => const SizedBox.shrink());
+            error: (message) => Scaffold(
+                body: ErrorTextOnScreen(
+                    message: message,
+                    retry: () => context
+                        .read<BibleStudyBloc>()
+                        .add(const BibleStudyEvent.listRequested()))),
+            empty: () => const Scaffold(body: ErrorTextOnScreen()));
       },
     );
   }

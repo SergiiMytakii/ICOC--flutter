@@ -7,11 +7,13 @@ class SongListTile extends StatelessWidget {
     required this.title,
     required this.preview,
     required this.onTap,
+    this.language,
     this.hasVideo = false,
     this.isNew = false,
     this.searchResult = false,
   });
 
+  final String? language;
   final int id;
   final String title;
   final String preview;
@@ -80,10 +82,16 @@ class SongListTile extends StatelessWidget {
                     alignment: Alignment.center,
                     clipBehavior: Clip.none,
                     children: [
-                      Text('$id',
-                          style: theme.textTheme.titleSmall!.copyWith(
-                            color: colors.onSurfaceVariant,
-                          )),
+                      Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text('$id',
+                            style: theme.textTheme.titleSmall!.copyWith(
+                              color: colors.onSurfaceVariant,
+                            )),
+                        if (language != null)
+                          Text(language!.toUpperCase(),
+                              style: theme.textTheme.labelSmall
+                                  ?.copyWith(color: colors.primary)),
+                      ]),
                       if (isNew)
                         PositionedDirectional(
                           top: -5,
@@ -109,8 +117,7 @@ class SongListTile extends StatelessWidget {
                 ),
                 if (hasVideo) ...[
                   const SizedBox(width: 12),
-                  Icon(Icons.play_circle_outline,
-                      color: colors.onSurfaceVariant),
+                  Icon(Icons.videocam_outlined, color: colors.onSurfaceVariant),
                 ],
               ],
             ),

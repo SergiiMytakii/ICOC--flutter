@@ -16,7 +16,11 @@ part 'q&a_bloc.freezed.dart';
 class QandABloc extends Bloc<QandAEvent, QandAState> {
   final QandARepository qandARepository;
   final QandAUserLanguagesHandler qandAUserLanguagesHandler;
-  List<Languages> langs = [];
+  String _query = '';
+  bool get searching => _query.isNotEmpty;
+  int _revision = 0;
+  OrderEnum _order = OrderEnum.descending;
+  OrderEnum get order => _order;
 
   QandABloc(this.qandARepository, this.qandAUserLanguagesHandler)
       : super(const QandAState.initial()) {
@@ -33,35 +37,39 @@ class QandABloc extends Bloc<QandAEvent, QandAState> {
     OrderEnum? order,
     Emitter<QandAState> emit,
   ) async {
+    final revision = ++_revision;
+    _query = query ?? _query;
+    _order = order ?? _order;
     emit(const QandAState.loading());
     Languages lang = Languages.defaultLang;
     if (qandAUserLanguagesHandler.getActiveLanguages().isNotEmpty) {
       lang = convertLanguagesEnum(
           qandAUserLanguagesHandler.getActiveLanguages().first);
     }
-    final result = await qandARepository.getArticles(lang: lang, order: order);
+    final result = await qandARepository.getArticles(lang: lang, order: _order);
+    if (revision != _revision) return;
 
     return result.fold(
         (falure) => emit(QandAState.error(falure.toUserFriendlyMessage())),
         (articles) {
       if (articles.isEmpty) {
         emit(const QandAState.empty());
-      } else if (query != null && query.isNotEmpty) {
+      } else if (_query.isNotEmpty) {
         final filteredArticles = articles.where((element) {
-          if (RegExp(r'^[0-9]+$').hasMatch(query)) {
-            return element.id.toString().contains(query.trim());
+          if (RegExp(r'^[0-9]+$').hasMatch(_query)) {
+            return element.id.toString().contains(_query.trim());
           } else {
             return element.title
                 .toLowerCase()
-                .contains(query.toLowerCase().trim());
+                .contains(_query.toLowerCase().trim());
           }
         }).toList();
-        if (order == OrderEnum.random) {
+        if (_order == OrderEnum.random) {
           filteredArticles.shuffle();
         }
         emit(QandAState.searchSuccess(filteredArticles));
       } else {
-        if (order == OrderEnum.random) {
+        if (_order == OrderEnum.random) {
           articles.shuffle();
         }
         emit(QandAState.success(articles));

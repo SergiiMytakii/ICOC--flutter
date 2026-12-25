@@ -82,6 +82,11 @@ void main() {
       final selected = find.text('English (Today)');
       expect(tester.renderObject<RenderParagraph>(selected).didExceedMaxLines,
           isFalse);
+      expect(tester.getSize(selected).height, greaterThan(40));
+      expect(
+          tester.getBottomLeft(selected).dy,
+          lessThanOrEqualTo(
+              tester.getBottomLeft(find.byType(InputDecorator)).dy));
       await tester.tap(selected);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Second').last);

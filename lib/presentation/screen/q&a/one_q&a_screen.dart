@@ -183,14 +183,8 @@ class _OneQandAScreenState extends State<OneQandAScreen>
     }
 
     if (_resolveErrorMessage != null) {
-      return RefreshIndicator.adaptive(
-        onRefresh: _getArticle,
-        child: ListView(
-          children: [
-            ErrorTextOnScreen(message: _resolveErrorMessage!),
-          ],
-        ),
-      );
+      return ErrorTextOnScreen(
+          message: _resolveErrorMessage!, retry: _getArticle);
     }
 
     return BlocBuilder<OneQandABloc, OneQandAState>(
@@ -322,14 +316,8 @@ class _OneQandAScreenState extends State<OneQandAScreen>
                   ),
                 ));
           },
-          error: (String message) => RefreshIndicator.adaptive(
-            onRefresh: _getArticle,
-            child: ListView(
-              children: [
-                ErrorTextOnScreen(message: message),
-              ],
-            ),
-          ),
+          error: (message) =>
+              ErrorTextOnScreen(message: message, retry: _getArticle),
         );
       },
     );
@@ -370,7 +358,7 @@ class _OneQandAScreenState extends State<OneQandAScreen>
       onTap: () {
         final String videoId =
             YoutubeThumbnailHelper.videoIdFromInput(article.youtubeLink!) ?? '';
-        context.go('/$Q_AND_ANSVERS/$Q_AND_A_VIDEO_PLAYER/$videoId');
+        context.push('/$Q_AND_ANSVERS/$Q_AND_A_VIDEO_PLAYER/$videoId');
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -378,7 +366,7 @@ class _OneQandAScreenState extends State<OneQandAScreen>
           Icon(Icons.play_circle_outline,
               color: Theme.of(context).colorScheme.primary),
           const SizedBox(width: 8),
-          Expanded(child: Text(article.youtubeLink!, style: _linkStyle(body))),
+          Expanded(child: Text('watch_answer'.tr(), style: _linkStyle(body))),
         ]),
       ),
     );

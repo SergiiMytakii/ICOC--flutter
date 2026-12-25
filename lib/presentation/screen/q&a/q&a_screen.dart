@@ -11,7 +11,7 @@ import 'package:icoc/presentation/screen/q&a/widget/q_and_a_app_bar.dart';
 import 'package:icoc/presentation/widget/section_list_tile.dart';
 import 'package:icoc/presentation/widget/error_text_on_screen.dart';
 import 'package:icoc/presentation/widget/loading.dart';
-import 'package:icoc/presentation/widget/no_content_warning.dart';
+import 'package:icoc/presentation/widget/content_notice.dart';
 import 'package:icoc/presentation/widget/unfocus_keyboard.dart';
 
 class QuestionsAndAnswers extends StatefulWidget {
@@ -22,15 +22,27 @@ class QuestionsAndAnswers extends StatefulWidget {
 }
 
 class _QuestionsAndAnswersState extends State<QuestionsAndAnswers> {
-  String previousQuery = '';
+  final _search = TextEditingController();
+  String get query => _search.text.trim();
+  bool get _shortQuery => query.isNotEmpty && query.characters.length < 3;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _reset() {
+    _search.clear();
+    _getArticles();
+  }
+
   @override
   void initState() {
     super.initState();
     FirebaseAnalytics.instance.logScreenView(screenName: 'Q&A');
     final bloc = getIt<QandABloc>();
-    bloc.state.whenOrNull(
-      searchSuccess: (articles) => bloc.add(const QandAEvent.requested()),
-    );
+    if (bloc.searching) bloc.add(const QandAEvent.requested(query: ''));
   }
 
   @override
@@ -48,53 +60,37 @@ class _QuestionsAndAnswersState extends State<QuestionsAndAnswers> {
                 slivers: <Widget>[
                   QandAAppbar(
                     title: 'drawer_q_and_a'.tr(),
-                    callback: (String query) {
-                      if (query.length > 2) {
-                        previousQuery = query;
-                        getIt<QandABloc>()
-                            .add(QandAEvent.requested(query: query));
-                      } else if (previousQuery.length > query.length) {
-                        //if user deletes a characters
-                        getIt<QandABloc>().add(const QandAEvent.requested());
-                      }
-                    },
+                    controller: _search,
+                    callback: (_) => _getArticles(),
                   ),
                   BlocBuilder<QandABloc, QandAState>(
                     builder: (context, state) {
+                      if (_shortQuery) {
+                        return SliverToBoxAdapter(
+                            child: SearchHint(
+                                message: 'short_question_search'.tr(),
+                                onReset: _reset));
+                      }
                       return state.when(
                           initial: () {
-                            _getArticles();
+                            getIt<QandABloc>()
+                                .add(const QandAEvent.requested());
                             return const SliverToBoxAdapter(
                                 child: SizedBox.shrink());
                           },
                           loading: () =>
                               const SliverToBoxAdapter(child: Loading()),
-                          empty: () {
-                            Future.delayed(const Duration(seconds: 3))
-                                .then((_) => showLangFilter(context));
-                            return SliverToBoxAdapter(
-                              child: SizedBox(
-                                  height: MediaQuery.of(context).size.height,
-                                  child: const NoContentWarning()),
-                            );
-                          },
+                          empty: () => SliverFillRemaining(
+                              child: ContentNotice.languages(
+                                  () => showLangFilter(context))),
                           success: (articles) => _buildArticlesList(articles),
                           searchSuccess: (articles) => articles.isEmpty
-                              ? SliverToBoxAdapter(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 24, vertical: 72),
-                                    child: Text(
-                                        'There is nothing here yet!'.tr(),
-                                        textAlign: TextAlign.center,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium),
-                                  ),
-                                )
+                              ? SliverFillRemaining(
+                                  child: ContentNotice.search(query, _reset))
                               : _buildArticlesList(articles),
-                          error: (message) =>
-                              _buildErrorWidget(context, message));
+                          error: (message) => SliverFillRemaining(
+                              child: ErrorTextOnScreen(
+                                  message: message, retry: _getArticles)));
                     },
                   ),
                 ],
@@ -123,22 +119,9 @@ class _QuestionsAndAnswersState extends State<QuestionsAndAnswers> {
     );
   }
 
-  SliverToBoxAdapter _buildErrorWidget(BuildContext context, String message) {
-    return SliverToBoxAdapter(
-      child: RefreshIndicator.adaptive(
-        onRefresh: () => _getArticles(),
-        child: SizedBox(
-            height: MediaQuery.of(context).size.height,
-            child: ListView(
-              children: [
-                ErrorTextOnScreen(message: message),
-              ],
-            )),
-      ),
-    );
-  }
-
   Future<void> _getArticles() async {
-    getIt<QandABloc>().add(const QandAEvent.requested());
+    if (mounted) setState(() {});
+    if (!_shortQuery)
+      getIt<QandABloc>().add(QandAEvent.requested(query: query));
   }
 }

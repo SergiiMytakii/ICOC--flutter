@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:icoc/core/constants.dart' show churchContactsUrl, comicsHost;
 import 'package:url_launcher/url_launcher.dart';
+import 'package:icoc/presentation/widget/content_notice.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class WebViewScreen extends StatefulWidget {
@@ -22,6 +23,25 @@ class WebViewScreen extends StatefulWidget {
 class _WebViewScreenState extends State<WebViewScreen> {
   late final WebViewController _controller;
   bool _loading = true;
+  bool _failed = false;
+  Uri? _lastPage;
+
+  Uri? _webPage(String? url) {
+    final uri = Uri.tryParse(url ?? '');
+    if (uri == null ||
+        uri.host.isEmpty ||
+        !(uri.isScheme('https') || uri.isScheme('http'))) return null;
+    return uri;
+  }
+
+  void _showFailure() {
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _failed = true;
+    });
+  }
+
   late bool _preparingMap;
   Color? _pageColor;
 
@@ -38,14 +58,22 @@ class _WebViewScreenState extends State<WebViewScreen> {
       ..setBackgroundColor(const Color(0x00000000))
       ..setNavigationDelegate(NavigationDelegate(
         onNavigationRequest: _handleNavigation,
-        onPageStarted: (_) {
-          if (mounted) setState(() => _loading = true);
+        onPageStarted: (url) {
+          if (mounted)
+            setState(() {
+              _loading = true;
+              _failed = false;
+              _lastPage = _webPage(url) ?? _lastPage;
+            });
         },
         onWebResourceError: (error) {
-          if (mounted && error.isForMainFrame == true) _finishLoading();
+          if (error.isForMainFrame == true) _showFailure();
+        },
+        onHttpError: (error) {
+          if (error.request?.uri == (_lastPage ?? uri)) _showFailure();
         },
         onPageFinished: (url) async {
-          if (!mounted) return;
+          if (!mounted || _failed) return;
           final page = Uri.tryParse(url);
           if (isMap &&
               page?.scheme == 'https' &&
@@ -94,6 +122,49 @@ class _WebViewScreenState extends State<WebViewScreen> {
     (() => {
       const header = document.querySelector('.app > header.header');
       if (header) header.style.paddingTop = getComputedStyle(header).paddingBottom;
+      const controls = document.querySelector('.map-controls');
+      const tools = controls?.querySelector('.maptools');
+      if (tools && !tools.querySelector('.icoc-tools')) {
+        const toggle = document.createElement('button');
+        toggle.className = 'icoc-tools';
+        toggle.type = 'button';
+        toggle.setAttribute('aria-label', ${jsonEncode('map_tools'.tr())});
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.textContent = '•••';
+        const expand = open => {
+          toggle.setAttribute('aria-expanded', String(open));
+          tools.classList.toggle('icoc-expanded', open);
+          toggle.textContent = open ? '×' : '•••';
+        };
+        toggle.onclick = () => expand(!tools.classList.contains('icoc-expanded'));
+        tools.addEventListener('click', event => {
+          if (event.target !== toggle) expand(false);
+        });
+        document.addEventListener('pointerdown', event => {
+          if (!tools.contains(event.target)) expand(false);
+        });
+        const style = document.createElement('style');
+        style.textContent = `
+          .map-controls .maptools .icoc-tools {display:none!important}
+          @media (max-width:700px) {
+            .app:not(.map-focus) .map-controls {top:10px!important}
+            .map-controls .maptools .icoc-tools::after {display:none!important}
+            .app:not(.map-focus) .map-controls .maptools .icoc-tools {
+              display:grid!important;grid-column:1/-1;justify-self:end;font-size:19px;
+            }
+            .app:not(.map-focus) .map-controls .maptools:not(.icoc-expanded) > button:not(.icoc-tools) {
+              display:none!important
+            }
+            .app:not(.map-focus) .map-controls .maptools:not(.icoc-expanded) {grid-template-columns:46px}
+            .app:not(.map-focus) .map-controls .searcharea {position:relative!important}
+            .app:not(.map-focus) .map-controls .searcharea .near {
+              position:absolute;right:53px;top:calc(100% + 7px);
+            }
+          }
+        `;
+        tools.prepend(toggle);
+        document.head.append(style);
+      }
       const language = ${jsonEncode(language)};
       if (!language) return;
       const options = document.querySelectorAll('#languageDialog .globe-options button[data-code]');
@@ -114,6 +185,19 @@ class _WebViewScreenState extends State<WebViewScreen> {
     await _controller.loadRequest(uri, headers: {
       if (language != null) 'Accept-Language': language,
     });
+  }
+
+  Future<void> _openInBrowser() async {
+    try {
+      final current = _webPage(await _controller.currentUrl());
+      final target = current ?? _lastPage ?? Uri.parse(widget.url);
+      if (await launchUrl(target, mode: LaunchMode.externalApplication)) return;
+    } on PlatformException {
+      // The WebView or external browser may be unavailable.
+    }
+    if (mounted)
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('page_failure'.tr())));
   }
 
   void _updatePageColor(JavaScriptMessage message) {
@@ -151,8 +235,10 @@ class _WebViewScreenState extends State<WebViewScreen> {
     final title = widget.titleKey?.tr(context: context) ??
         (uri?.host.isNotEmpty == true ? uri!.host : 'Open Link'.tr());
     final theme = Theme.of(context);
-    final background = _pageColor ?? theme.scaffoldBackgroundColor;
-    final foreground = _pageColor == null
+    final background = _failed
+        ? theme.scaffoldBackgroundColor
+        : _pageColor ?? theme.scaffoldBackgroundColor;
+    final foreground = _failed || _pageColor == null
         ? theme.colorScheme.onSurface
         : ThemeData.estimateBrightnessForColor(background) == Brightness.dark
             ? Colors.white
@@ -180,12 +266,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
           IconButton(
             tooltip: 'Open in browser'.tr(),
             icon: const Icon(Icons.open_in_new_rounded),
-            onPressed: () async {
-              final u = Uri.parse(widget.url);
-              if (await canLaunchUrl(u)) {
-                await launchUrl(u, mode: LaunchMode.externalApplication);
-              }
-            },
+            onPressed: _openInBrowser,
           ),
         ],
       ),
@@ -194,6 +275,16 @@ class _WebViewScreenState extends State<WebViewScreen> {
           WebViewWidget(controller: _controller),
           if (_preparingMap)
             Positioned.fill(child: ColoredBox(color: background)),
+          if (_failed)
+            Positioned.fill(
+                child: ColoredBox(
+                    color: background,
+                    child: ContentNotice(
+                      title: 'page_failure'.tr(),
+                      icon: Icons.cloud_off_outlined,
+                      actionLabel: 'comments_retry'.tr(),
+                      onAction: () => _controller.reload(),
+                    ))),
           if (_loading)
             LinearProgressIndicator(
               minHeight: 3,

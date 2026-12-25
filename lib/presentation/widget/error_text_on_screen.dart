@@ -1,28 +1,20 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:icoc/presentation/widget/content_notice.dart';
 
 class ErrorTextOnScreen extends StatelessWidget {
   final String message;
-  const ErrorTextOnScreen({super.key, this.message = ''});
+  final VoidCallback? retry;
+  const ErrorTextOnScreen({super.key, this.message = '', this.retry});
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.7,
-      child: Center(
-          child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text('Oops.. something went wrong..'.tr()),
-          const SizedBox(
-            height: 20,
-          ),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-          )
-        ],
-      )),
-    );
-  }
+  Widget build(BuildContext context) => ContentNotice(
+        title: 'Error'.tr(),
+        subtitle: message.isEmpty ? 'notFound'.tr() : message,
+        icon: Icons.error_outline,
+        actionLabel: retry == null
+            ? MaterialLocalizations.of(context).backButtonTooltip
+            : 'comments_retry'.tr(),
+        onAction: retry ?? () => Navigator.maybePop(context),
+      );
 }

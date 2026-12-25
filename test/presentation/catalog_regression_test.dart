@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:flutter_html/flutter_html.dart' as html;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dartz/dartz.dart' show Either, Right;
@@ -19,6 +21,12 @@ import 'package:icoc/domain/model/songs/song_model.dart';
 import 'package:icoc/domain/model/youtube_video/youtube_video.dart';
 import 'package:icoc/domain/repository/bible_study_repository.dart';
 import 'package:icoc/domain/repository/songs_repository.dart';
+import 'package:icoc/domain/model/q&a/q&a_model.dart';
+import 'package:icoc/domain/repository/q&a_repository.dart';
+import 'package:icoc/presentation/bloc/q&a_bloc/list_q&a/q&a_bloc.dart';
+import 'package:icoc/presentation/screen/q&a/q&a_screen.dart';
+import 'package:icoc/domain/repository/notifications_repository.dart';
+import 'package:icoc/presentation/screen/home/notifications_screen.dart';
 import 'package:icoc/domain/repository/video_repository.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/main.dart' as app;
@@ -39,6 +47,17 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:wakelock_plus_platform_interface/wakelock_plus_platform_interface.dart';
 
 import 'test_translations.dart';
+
+class ReloadRepo extends Repo {
+  final reload = Completer<Either<Failure, List<SongModel>>>();
+  bool first = true;
+  @override
+  Future<Either<Failure, List<SongModel>>> getSongs() {
+    if (!first) return reload.future;
+    first = false;
+    return super.getSongs();
+  }
+}
 
 class CountRepo extends Repo {
   int count = 0;
@@ -62,7 +81,10 @@ class Studies extends Fake implements BibleStudyRepository {
   Future<Either<Failure, List<BibleStudy>>> getBibleStudyList() async => Right([
         for (final l in [Languages.en, Languages.ru])
           BibleStudy.defaultBibleStudy.copyWith(id: l.index, lang: l, lessons: [
-            Lesson(id: 1, title: 'Lesson-${l.name}', text: 'Hello')
+            Lesson(
+                id: 1,
+                title: 'Lesson-${l.name}',
+                text: '<p>Hello</p><p>John 3:16</p>')
           ])
       ]);
 }
@@ -96,6 +118,36 @@ class Cache extends Fake implements LocalCache {
   bool getBool(String k) => false;
   @override
   double getDouble(String k) => 10;
+}
+
+class Messages extends Fake implements NotificationsRepository {
+  @override
+  Future<Either<Failure, List<NotificationsModel>>> getNotifications() async =>
+      Right([
+        for (final id in ['one', 'two'])
+          NotificationsModel(id: id, notifications: [
+            NotificationVersion(id: id, lang: 'en', title: id, text: 'message')
+          ])
+      ]);
+}
+
+class Questions extends Fake implements QandARepository {
+  int count = 0;
+  @override
+  Future<Either<Failure, List<QandAModel>>> getArticles(
+      {Languages? lang, OrderEnum? order}) async {
+    count++;
+    return Right([
+      for (final id in [123, 789])
+        QandAModel(
+            id: id,
+            documentRef: 'doc$id',
+            title: 'Question $id',
+            question: '',
+            answer: '',
+            lang: Languages.en)
+    ]);
+  }
 }
 
 class Catalog extends Fake implements VideoRepository {
@@ -193,7 +245,62 @@ void main() {
     await t.pump();
     await t.pumpAndSettle();
     expect(find.text('catalog-ru'), findsOneWidget);
-    expect(find.text('ru'), findsOneWidget);
+    expect(find.text('RU'), findsOneWidget);
+    await h.saveAllLanguages({'en': true, 'ru': true});
+    b.add(const VideoEvent.listRequested());
+    await t.pumpAndSettle();
+    expect(find.text('EN +1'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets('reading is explicit and preserves previous notification IDs',
+      (t) async {
+    cache.lists[StorageKeys.notifications] = ['older'];
+    final bloc = getIt.registerSingleton(NotificationsBloc(Messages()));
+    addTearDown(bloc.close);
+    bloc.add(const NotificationsEvent.listRequested());
+    await t.pumpWidget(MaterialApp(
+        home: BlocProvider.value(value: bloc, child: NotificationsScreen())));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 6));
+    expect(cache.lists[StorageKeys.notifications], ['older']);
+    await t.tap(find.text('one'));
+    await t.pumpAndSettle();
+    expect(cache.lists[StorageKeys.notifications], ['older', 'one']);
+    expect(
+        bloc.notifications.singleWhere((n) => n.id == 'two').isRead, isFalse);
+    await t.tap(find.byIcon(Icons.done_all));
+    await t.pumpAndSettle();
+    expect(cache.lists[StorageKeys.notifications], ['older', 'one', 'two']);
+    expect(find.byIcon(Icons.done_all), findsNothing);
+  });
+  testWidgets(
+      'questions wait for three characters even for IDs and clear old results',
+      (t) async {
+    final h = getIt.registerSingleton(QandAUserLanguagesHandler(cache));
+    await h.saveAllLanguages({'en': true});
+    final repo = Questions();
+    final bloc = getIt.registerSingleton(QandABloc(repo, h));
+    addTearDown(bloc.close);
+    await t.pumpWidget(MaterialApp(
+        home: BlocProvider.value(value: bloc, child: QuestionsAndAnswers())));
+    await t.pumpAndSettle();
+    expect(find.text('Question 789'), findsOneWidget);
+    final field = find.byType(EditableText);
+    await t.enterText(field, '123');
+    await t.pumpAndSettle();
+    expect(find.text('Question 123'), findsOneWidget);
+    expect(find.text('Question 789'), findsNothing);
+    final count = repo.count;
+    for (final query in ['12', '1', 'ab']) {
+      await t.enterText(field, query);
+      await t.pumpAndSettle();
+      expect(find.text('Question 123'), findsNothing);
+      expect(find.text('short_question_search'.tr()), findsOneWidget);
+      expect(repo.count, count);
+    }
+    await t.tap(find.text('reset_search'.tr()));
+    await t.pumpAndSettle();
+    expect(find.text('Question 789'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
   test('notifications prefer translation and retain English fallback', () {
@@ -214,6 +321,24 @@ void main() {
         await b.stream.firstWhere((s) => s is! FavoriteSongStatusLoadingState),
         isA<FavoriteSongStatusErrorState>());
   });
+  test('changing a number during a refresh uses the refreshed catalog',
+      () async {
+    final repo = ReloadRepo();
+    final bloc = SongsBloc(
+        repo, SongsUserLanguagesHandler(cache), NewItemsLocalStore(cache));
+    bloc.add(const SongsEvent.songsRequested());
+    await bloc.stream.firstWhere((s) => s is GetSongsSuccessState);
+    bloc.add(const SongsEvent.songsRequested());
+    await bloc.stream.firstWhere((s) => s is SongsLoadingState);
+    bloc.add(const SongsEvent.searchByNumber('11'));
+    await Future.delayed(Duration.zero);
+    repo.reload.complete(const Right(<SongModel>[]));
+    await Future.delayed(Duration.zero);
+    await bloc.close();
+    expect(bloc.state, const SongsState.empty());
+    expect(bloc.allSongs, isEmpty);
+  });
+
   test('number search preserves the known songs', () async {
     final st = NewItemsLocalStore(cache);
     final b = SongsBloc(Repo(), SongsUserLanguagesHandler(cache), st);
@@ -250,6 +375,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Lesson-${l.name}'), findsOneWidget);
     }
+    final linked = t.widget<html.Html>(find.byType(html.Html)).data!;
+    expect(linked, contains('bible://lookup'));
     expect(h.getActiveLanguages(), {'ru'});
     await t.pumpWidget(const SizedBox());
     expect(lock.changes, [true, false]);
@@ -322,13 +449,23 @@ void main() {
                     value: bloc,
                     child: const Scaffold(body: SongBookScreen()))))));
     await t.pumpAndSettle();
-    expect(find.text('en'), findsOneWidget);
+    expect(find.text('EN'), findsOneWidget);
+    final search = find.byType(EditableText);
+    await t.enterText(search, '11');
+    await t.pumpAndSettle();
+    expect(find.text('song11'), findsOneWidget);
+    await t.enterText(search, '1');
+    await t.pumpAndSettle();
+    expect(find.text('song11'), findsNothing);
+    await t.tap(find.text('reset_search'.tr()));
+    await t.pumpAndSettle();
+    expect(find.text('song12'), findsOneWidget);
     await handler.saveAllLanguages({'en': false});
     bloc.add(const SongsEvent.songsRequested());
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
     expect(bloc.state, isA<EmptySongsState>());
-    expect(find.text('en'), findsNothing);
+    expect(find.text('EN'), findsNothing);
     expect(find.text('Add more languages in the filter.'.tr()), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
@@ -386,12 +523,12 @@ void main() {
     await t.pumpWidget(MaterialApp(
         home: BlocProvider.value(value: b, child: const BibleStudyScreen())));
     await t.pumpAndSettle();
-    expect(find.text('en'), findsOneWidget);
+    expect(find.text('EN'), findsOneWidget);
     await h.saveAllLanguages({'en': false, 'ru': true});
     b.add(const BibleStudyEvent.listRequested());
     await t.pump();
     await t.pumpAndSettle();
-    expect(find.text('ru'), findsOneWidget);
+    expect(find.text('RU'), findsOneWidget);
   });
   testWidgets('refreshing video catalog keeps the open playlist', (t) async {
     final h = VideosUserLanguagesHandler(cache);

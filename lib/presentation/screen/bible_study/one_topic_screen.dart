@@ -37,9 +37,29 @@ class OneTopicScreen extends StatelessWidget {
                         top: false,
                         child: ListView.builder(
                             cacheExtent: 0,
-                            itemCount: lessons.length,
+                            itemCount: lessons.length + 1,
                             itemBuilder: (context, index) {
-                              final lesson = lessons[index];
+                              if (index == 0) {
+                                if (topic.subtopic.trim().isEmpty ||
+                                    !topics.any((other) =>
+                                        other.id != topic.id &&
+                                        other.topic == topic.topic)) {
+                                  return const SizedBox.shrink();
+                                }
+                                return Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        16, 0, 16, 12),
+                                    child: Text(topic.subtopic,
+                                        textAlign: TextAlign.center,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant)));
+                              }
+                              final lesson = lessons[index - 1];
                               final isNew = newLessonIds.contains(lesson.id);
                               return SectionListTile(
                                 title: lesson.title,
@@ -56,8 +76,10 @@ class OneTopicScreen extends StatelessWidget {
                   )
                 : const Scaffold(body: ErrorTextOnScreen());
           },
-          error: (message) => const Scaffold(body: ErrorTextOnScreen()),
-          empty: () => const SizedBox.shrink(),
+          error: (message) => Scaffold(
+              body: ErrorTextOnScreen(
+                  message: message, retry: _getBibleStudyList)),
+          empty: () => const Scaffold(body: ErrorTextOnScreen()),
         );
       },
     );

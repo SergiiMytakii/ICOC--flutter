@@ -18,20 +18,23 @@ class BottomSheetQandAFilter extends StatefulWidget {
 
 class _BottomSheetQandAFilterState extends State<BottomSheetQandAFilter> {
   final handler = getIt<QandAUserLanguagesHandler>();
+  final bloc = getIt<QandABloc>();
+  late OrderEnum _order = bloc.order;
 
   @override
   Widget build(BuildContext context) {
     return LanguageFilterSheet(
       languages: handler.languages,
       onlyOne: true,
-      actions: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      actions: Wrap(
+        spacing: 8,
+        alignment: WrapAlignment.center,
         children: [
-          _sortButton(Icons.arrow_downward, 'Sort articles descending'.tr(),
-              OrderEnum.descending),
-          _sortButton(Icons.arrow_upward, 'Sort articles ascending'.tr(),
-              OrderEnum.ascending),
-          _sortButton(Icons.shuffle, 'Shuffle'.tr(), OrderEnum.random),
+          _sortButton(
+              '№ 9 → 1', 'Sort articles descending'.tr(), OrderEnum.descending),
+          _sortButton(
+              '№ 1 → 9', 'Sort articles ascending'.tr(), OrderEnum.ascending),
+          _sortButton('Shuffle'.tr(), 'Shuffle'.tr(), OrderEnum.random),
         ],
       ),
       onChanged: (languages) async {
@@ -44,15 +47,15 @@ class _BottomSheetQandAFilterState extends State<BottomSheetQandAFilter> {
     );
   }
 
-  Widget _sortButton(IconData icon, String tooltip, OrderEnum order) {
-    final bloc = getIt<QandABloc>();
-    return IconButton(
-      icon: Icon(icon),
+  Widget _sortButton(String label, String tooltip, OrderEnum order) {
+    return ChoiceChip(
+      label: Text(label),
       tooltip: tooltip,
-      color: Theme.of(context).colorScheme.primary,
-      onPressed: bloc.state == const QandAState.empty()
-          ? null
-          : () => bloc.add(QandAEvent.requested(order: order)),
+      selected: _order == order,
+      onSelected: (_) {
+        setState(() => _order = order);
+        bloc.add(QandAEvent.requested(order: order));
+      },
     );
   }
 }

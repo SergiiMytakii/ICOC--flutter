@@ -48,32 +48,14 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     NotificationMarkAsReadRequested event,
     Emitter<NotificationsState> emit,
   ) async {
-    emit(const NotificationsState.loading());
     try {
-      if (event.id != null) {
-        final List<String> isRead =
-            getIt<LocalCache>().getList(StorageKeys.notifications) ?? [];
-        isRead.add(event.id!);
-        getIt<LocalCache>().saveList(StorageKeys.notifications, isRead);
-
-        notifications = notifications.map((notification) {
-          if (notification.id == event.id) {
-            notification.isRead = true;
-          }
-          return notification;
-        }).toList();
-      } else {
-        //mark as read all notifications
-        final isRead =
-            notifications.map((notification) => notification.id).toList();
-        getIt<LocalCache>().saveList(StorageKeys.notifications, isRead);
-
-        notifications = notifications.map((notification) {
-          notification.isRead = true;
-
-          return notification;
-        }).toList();
+      final cache = getIt<LocalCache>();
+      final read = {...?cache.getList(StorageKeys.notifications)};
+      for (final item in notifications) {
+        if (event.id == null || item.id == event.id) read.add(item.id);
       }
+      await cache.saveList(StorageKeys.notifications, read.toList());
+      notifications = checkAndMarkWhatIsRead(notifications);
       emit(NotificationsState.success(notifications));
     } catch (error, stackTrace) {
       logError(error, stackTrace);
@@ -108,7 +90,7 @@ List<NotificationsModel> checkAndMarkWhatIsRead(
   if (isRead.isNotEmpty) {
     return notifications.map((notification) {
       if (isRead.contains(notification.id)) {
-        notification.isRead = true;
+        return notification.copyWith(isRead: true);
       }
       return notification;
     }).toList();

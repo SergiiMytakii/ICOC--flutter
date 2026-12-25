@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:icoc/presentation/bloc/q&a_bloc/list_q&a/q&a_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:icoc/core/constants.dart';
 import 'package:icoc/core/user_languages.dart';
@@ -11,10 +13,12 @@ import 'package:icoc/presentation/widget/language_filter_sheet.dart';
 import 'package:icoc/presentation/widget/section_title.dart';
 
 class QandAAppbar extends StatefulWidget {
+  final TextEditingController controller;
   QandAAppbar({
     super.key,
     required this.title,
     required this.callback,
+    required this.controller,
   });
   final String title;
   final ValueChanged<String> callback;
@@ -38,6 +42,7 @@ class _QandAAppbarState extends State<QandAAppbar> {
   Widget build(
     BuildContext context,
   ) {
+    context.watch<QandABloc>();
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final searchHeight = MediaQuery.textScalerOf(context).scale(16) * 1.5 + 20;
@@ -56,6 +61,7 @@ class _QandAAppbarState extends State<QandAAppbar> {
             height: searchHeight + 8,
             padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
             child: CupertinoSearchTextField(
+              controller: widget.controller,
               onChanged: widget.callback,
               style: theme.textTheme.bodyLarge,
               placeholderStyle: theme.textTheme.bodyLarge!
@@ -91,9 +97,14 @@ class _QandAAppbarState extends State<QandAAppbar> {
         ),
         AnimatedFilterIconButton(
           tooltip: 'Filter languages'.tr(),
-          shouldAnimate: StorageKeys.shouldBibleStudyFilterAnimate,
+          shouldAnimate: 'shouldQuestionsFilterAnimate',
           shouldAnimateForever:
               getIt<QandAUserLanguagesHandler>().getActiveLanguages().isEmpty,
+          languageCount:
+              getIt<QandAUserLanguagesHandler>().getActiveLanguages().length,
+          primaryLanguage: getIt<QandAUserLanguagesHandler>()
+              .getActiveLanguages()
+              .firstOrNull,
           onTap: () => showLangFilter(context),
         ),
       ],

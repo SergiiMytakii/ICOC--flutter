@@ -49,7 +49,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                             color:
                                 Theme.of(context).colorScheme.onSurfaceVariant),
                         const SizedBox(height: 12),
-                        Text('There is nothing here yet!'.tr(),
+                        Text('favorite_hint'.tr(),
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.titleMedium),
                       ],
@@ -66,7 +66,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         );
                       },
                     ),
-              error: (errorMessage) => const ErrorTextOnScreen(),
+              error: (errorMessage) => ErrorTextOnScreen(
+                  message: errorMessage, retry: _getFavoriteSongs),
             );
           },
         ),

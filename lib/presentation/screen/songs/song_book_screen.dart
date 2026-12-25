@@ -13,7 +13,7 @@ import 'package:icoc/presentation/screen/songs/widget/slide_actions.dart';
 import 'package:icoc/presentation/screen/songs/widget/song_card.dart';
 import 'package:icoc/presentation/widget/custom_refresh_indicator.dart';
 import 'package:icoc/presentation/widget/error_text_on_screen.dart';
-import 'package:icoc/presentation/widget/no_content_warning.dart';
+import 'package:icoc/presentation/widget/content_notice.dart';
 
 class SongBookScreen extends StatefulWidget {
   const SongBookScreen({super.key});
@@ -23,7 +23,8 @@ class SongBookScreen extends StatefulWidget {
 }
 
 class _SongBookScreenState extends State<SongBookScreen> {
-  String query = '';
+  final _search = TextEditingController();
+  String get query => _search.text.trim();
   late ScrollController _scrollController;
 
   @override
@@ -32,9 +33,7 @@ class _SongBookScreenState extends State<SongBookScreen> {
     _scrollController = ScrollController();
 
     final bloc = getIt<SongsBloc>();
-    bloc.state.whenOrNull(
-      searchSuccess: (songVersions) => bloc.add(const SongsEvent.clearSearch()),
-    );
+    if (bloc.searching) bloc.add(const SongsEvent.clearSearch());
     // Fire for re-entry when songs are already loaded
     bloc.state.maybeWhen(
       success: (_, __, ___) => bloc.add(const SongsEvent.screenOpened()),
@@ -45,6 +44,7 @@ class _SongBookScreenState extends State<SongBookScreen> {
 
   @override
   void dispose() {
+    _search.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -62,6 +62,7 @@ class _SongBookScreenState extends State<SongBookScreen> {
           slivers: <Widget>[
             SongBookAppbar(
               _handleQuery,
+              controller: _search,
             ),
             BlocConsumer<SongsBloc, SongsState>(
               listenWhen: (prev, curr) =>
@@ -70,6 +71,11 @@ class _SongBookScreenState extends State<SongBookScreen> {
                 getIt<SongsBloc>().add(const SongsEvent.screenOpened());
               },
               builder: (context, state) {
+                if (isShortSongSearch(query)) {
+                  return SliverToBoxAdapter(
+                      child: SearchHint(
+                          message: 'short_search'.tr(), onReset: _reset));
+                }
                 return state.when(
                   initial: () {
                     _getSongs();
@@ -81,10 +87,9 @@ class _SongBookScreenState extends State<SongBookScreen> {
                   empty: () => _buildEmptyWarning(context),
                   searchSuccess: (songVersions) =>
                       _buildSearchResult(songVersions),
-                  error: (message) => SliverToBoxAdapter(
-                    child: ErrorTextOnScreen(
-                      message: message,
-                    ),
+                  error: (message) => SliverFillRemaining(
+                    child:
+                        ErrorTextOnScreen(message: message, retry: _onRefresh),
                   ),
                 );
               },
@@ -100,13 +105,7 @@ class _SongBookScreenState extends State<SongBookScreen> {
         ScrollDirection.reverse) {
       return; // Do not refresh when scrolling up
     }
-    if (query.isNotEmpty) {
-      _getSongs();
-      await Future.delayed(const Duration(milliseconds: 1000));
-      _handleQuery(query);
-    } else {
-      _getSongs();
-    }
+    await _getSongs();
   }
 
   SliverToBoxAdapter _buildLoading() {
@@ -116,20 +115,9 @@ class _SongBookScreenState extends State<SongBookScreen> {
                 getIt<SongsBloc>().add(const SongsEvent.songsRequested())));
   }
 
-  SliverToBoxAdapter _buildEmptyWarning(BuildContext context) {
-    return SliverToBoxAdapter(
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height,
-        child: NoContentWarning(
-          noLanguagesSelected: context
-              .read<SongsBloc>()
-              .songsUserLanguagesHandler
-              .getActiveLanguages()
-              .isEmpty,
-        ),
-      ),
-    );
-  }
+  Widget _buildEmptyWarning(BuildContext context) => SliverFillRemaining(
+        child: ContentNotice.languages(() => showSongFilter(context)),
+      );
 
   Widget _buildSongList(
     List<SongModel> songs, {
@@ -158,15 +146,13 @@ class _SongBookScreenState extends State<SongBookScreen> {
     );
   }
 
-  Widget _noSearchResults() {
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 72),
-        child: Text('There is nothing here yet!'.tr(),
-            style: Theme.of(context).textTheme.titleMedium,
-            textAlign: TextAlign.center),
-      ),
-    );
+  Widget _noSearchResults() => SliverFillRemaining(
+        child: ContentNotice.search(query, _reset),
+      );
+
+  void _reset() {
+    _search.clear();
+    _handleQuery('');
   }
 
   Widget _buildSearchResult(List<SongVersionLocal> songs) {
@@ -187,15 +173,15 @@ class _SongBookScreenState extends State<SongBookScreen> {
     getIt<SongsBloc>().add(const SongsEvent.songsRequested());
   }
 
-  Future<void> _handleQuery(String val) async {
-    query = val;
-    if (query.isEmpty) _getSongs();
-    if (query.length > 1 &&
-        query.length < 4 &&
-        query.contains(RegExp(r'[0-9]'))) {
-      getIt<SongsBloc>().add(SongsEvent.searchByNumber(query));
-    } else if (query.length > 2) {
-      getIt<SongsBloc>().add(SongsEvent.searchByText(query));
+  void _handleQuery(String value) {
+    setState(() {});
+    final bloc = getIt<SongsBloc>();
+    if (query.isEmpty || isShortSongSearch(query)) {
+      bloc.add(const SongsEvent.clearSearch());
+    } else if (isNumberSearch(query)) {
+      bloc.add(SongsEvent.searchByNumber(query));
+    } else {
+      bloc.add(SongsEvent.searchByText(query));
     }
   }
 }

@@ -17,7 +17,7 @@ import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:icoc/presentation/widget/custom_refresh_indicator.dart';
 import 'package:icoc/presentation/widget/error_text_on_screen.dart';
 import 'package:icoc/presentation/widget/language_filter_sheet.dart';
-import 'package:icoc/presentation/widget/no_content_warning.dart';
+import 'package:icoc/presentation/widget/content_notice.dart';
 
 class BibleStudyScreen extends StatefulWidget {
   const BibleStudyScreen({super.key});
@@ -65,23 +65,13 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
             loading: () => Scaffold(
               body: CustomRefreshIndicator(onRefresh: _getBibleStudyList),
             ),
-            empty: () {
-              Future.delayed(const Duration(seconds: 3))
-                  .then((_) => _showLangFilter(context));
-
-              return const NoContentWarning();
-            },
+            empty: () =>
+                ContentNotice.languages(() => _showLangFilter(context)),
             success: (topics, unreadCount, newTopicIds, newLessonIds) =>
                 _buildBody(topics,
                     newTopicIds: newTopicIds, newLessonIds: newLessonIds),
-            error: (message) => RefreshIndicator.adaptive(
-              onRefresh: _getBibleStudyList,
-              child: ListView(
-                children: [
-                  ErrorTextOnScreen(message: message),
-                ],
-              ),
-            ),
+            error: (message) =>
+                ErrorTextOnScreen(message: message, retry: _getBibleStudyList),
           );
         },
       ),
@@ -115,6 +105,9 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
                 shouldAnimateForever: getIt<BibleStudyUserLanguagesHandler>()
                     .getActiveLanguages()
                     .isEmpty,
+                languageCount: getIt<BibleStudyUserLanguagesHandler>()
+                    .getActiveLanguages()
+                    .length,
                 primaryLanguage: getIt<BibleStudyUserLanguagesHandler>()
                     .getActiveLanguages()
                     .firstOrNull),
@@ -161,7 +154,7 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
                   );
                 },
               ))
-          : const NoContentWarning(),
+          : ContentNotice.languages(() => _showLangFilter(context)),
     );
   }
 
