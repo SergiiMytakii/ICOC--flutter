@@ -13,6 +13,8 @@ import 'package:icoc/core/routes/app_routes.dart';
 import 'package:icoc/presentation/widget/error_text_on_screen.dart';
 import 'package:icoc/presentation/widget/font_size_adjust_bottom_sheet.dart';
 import 'package:icoc/presentation/widget/scale_text.dart';
+import 'package:icoc/presentation/widget/reading_styles.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -72,8 +74,8 @@ class _OneLessonScreenState extends State<OneLessonScreen>
 
   @override
   Widget build(BuildContext context) {
-    final fontSozeAdjust = FontSizeAdjustBottomSheet(
-        context: context, color: ScreenColors.bibleStudy);
+    final fontSizeAdjust = FontSizeAdjustBottomSheet(
+        context: context, color: Theme.of(context).colorScheme.primary);
 
     return BlocBuilder<BibleStudyBloc, BibleStudyState>(
       builder: (context, state) {
@@ -91,10 +93,7 @@ class _OneLessonScreenState extends State<OneLessonScreen>
               _tryRestore();
               return Scaffold(
                 appBar: AppBar(
-                  title: Text(
-                    lesson.title,
-                    style: const TextStyle(fontSize: 14),
-                  ),
+                  title: SectionTitle(lesson.title, compact: true),
                   centerTitle: true,
                   actions: [
                     IconButton(
@@ -103,43 +102,40 @@ class _OneLessonScreenState extends State<OneLessonScreen>
                       onPressed: () => _share(lesson),
                     ),
                     IconButton(
+                      tooltip: 'Font size'.tr(),
                       icon: const Icon(Icons.text_fields_outlined),
-                      onPressed: () => fontSozeAdjust.bottomSheet(),
+                      onPressed: () => fontSizeAdjust.bottomSheet(),
                     ),
                   ],
                 ),
-                body: SingleChildScrollView(
-                  controller: _scrollController,
-                  child: SelectionArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: BlocBuilder<FontSizeBloc, FontSizeState>(
-                        builder: (context, fontState) {
-                          return fontState.maybeWhen(
-                            success: (fontSize) => ScaleText(
-                              fontSize: fontSize ?? 14,
-                              child: html.Html(
-                                data: lessonHtml,
-                                onLinkTap: (url, __, ___) {
-                                  launchUrl(Uri.parse(url ?? ''));
-                                },
-                                style: {
-                                  'body': html.Style(
-                                      fontSize: html.FontSize(fontSize ?? 14)),
-                                  'h5': html.Style(
-                                      fontSize: html.FontSize(fontSize ?? 14)),
-                                  'p': html.Style(
-                                      fontSize: html.FontSize(fontSize ?? 14)),
-                                },
-                              ),
-                            ),
-                            orElse: () => const SizedBox(),
-                          );
-                        },
+                body: SafeArea(
+                    top: false,
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      child: SelectionArea(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 12, 18, 36),
+                          child: BlocBuilder<FontSizeBloc, FontSizeState>(
+                            builder: (context, fontState) {
+                              return fontState.maybeWhen(
+                                success: (fontSize) => ScaleText(
+                                  fontSize: fontSize ?? 14,
+                                  child: html.Html(
+                                    data: lessonHtml,
+                                    onLinkTap: (url, __, ___) {
+                                      launchUrl(Uri.parse(url ?? ''));
+                                    },
+                                    style:
+                                        readingStyles(context, fontSize ?? 14),
+                                  ),
+                                ),
+                                orElse: () => const SizedBox(),
+                              );
+                            },
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
+                    )),
               );
             },
             error: (message) => ErrorTextOnScreen(message: message),

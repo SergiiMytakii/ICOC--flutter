@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/video_bloc/video_bloc.dart';
-import 'package:icoc/domain/model/youtube_video/youtube_video.dart';
 import 'package:icoc/presentation/screen/video/widget/video_card.dart';
 import 'package:icoc/presentation/widget/animation_wrapper.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:icoc/presentation/widget/custom_refresh_indicator.dart';
 import 'package:icoc/presentation/widget/error_text_on_screen.dart';
 import 'package:icoc/presentation/widget/no_content_warning.dart';
@@ -21,10 +21,6 @@ class ListVideosScreen extends StatefulWidget {
 }
 
 class _ListVideosState extends State<ListVideosScreen> {
-  double minHeight = 60;
-  double controlsPanelHeight = 0;
-
-  YoutubeVideo selectedVideo = YoutubeVideo.defaultVideo();
   @override
   void initState() {
     FirebaseAnalytics.instance.logScreenView(screenName: 'Videos Screen');
@@ -38,28 +34,25 @@ class _ListVideosState extends State<ListVideosScreen> {
   }
 
   @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Scaffold(
-        appBar: AppBar(
-          centerTitle: true,
-          title: Text(widget.playlistName ?? ''),
-        ),
-        body: BlocBuilder<VideoBloc, VideoState>(
+    return Scaffold(
+      appBar: AppBar(
+        centerTitle: true,
+        title: SectionTitle(widget.playlistName ?? '', compact: true),
+      ),
+      body: SafeArea(
+        top: false,
+        child: BlocBuilder<VideoBloc, VideoState>(
           builder: (context, state) => state.maybeWhen(
             empty: () => const NoContentWarning(),
             getVideosFromPlaylistSuccess: (youtubeVideos) {
               return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 cacheExtent: 0,
                 itemBuilder: (context, index) => AnimationWrapper(
                   child: VideoCard(
                     youtubeVideos: youtubeVideos[index],
+                    playlistName: widget.playlistName,
                   ),
                 ),
                 itemCount: youtubeVideos.length,

@@ -6,17 +6,17 @@ import 'package:go_router/go_router.dart';
 import 'package:icoc/core/constants.dart';
 import 'package:icoc/core/user_languages.dart';
 import 'package:icoc/domain/data_sources/local/local_cache.dart';
-import 'package:icoc/core/helpers/handle_divider_color.dart';
 import 'package:icoc/domain/model/bible_study/bible_study.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/bible_study_bloc/bible_study_bloc.dart';
 import 'package:icoc/presentation/screen/bible_study/widget/bottom_sheet_bible_study_filter.dart';
 import 'package:icoc/core/routes/app_routes.dart';
 import 'package:icoc/presentation/widget/animated_filter_button.dart';
-import 'package:icoc/presentation/widget/animation_wrapper.dart';
+import 'package:icoc/presentation/widget/section_list_tile.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:icoc/presentation/widget/custom_refresh_indicator.dart';
 import 'package:icoc/presentation/widget/error_text_on_screen.dart';
-import 'package:icoc/presentation/widget/modal_bottom_sheet.dart';
+import 'package:icoc/presentation/widget/language_filter_sheet.dart';
 import 'package:icoc/presentation/widget/no_content_warning.dart';
 
 class BibleStudyScreen extends StatefulWidget {
@@ -89,9 +89,7 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
 
   AppBar _buildAppbar() {
     return AppBar(
-      title: Text(
-        'drawer_first_principles'.tr(),
-      ),
+      title: SectionTitle('drawer_first_principles'.tr()),
       centerTitle: true,
       actions: [
         Stack(
@@ -110,6 +108,7 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
               ),
             ),
             AnimatedFilterIconButton(
+                tooltip: 'Filter languages'.tr(),
                 shouldAnimate: StorageKeys.shouldBibleStudyFilterAnimate,
                 onTap: () => _showLangFilter(context),
                 shouldAnimateForever: getIt<BibleStudyUserLanguagesHandler>()
@@ -124,20 +123,8 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
     );
   }
 
-  Future<dynamic> _showLangFilter(BuildContext context) {
-    return showModalBottomSheet(
-      scrollControlDisabledMaxHeightRatio: 2,
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext context) {
-        return ModalBottomSheet(
-          height: MediaQuery.of(context).size.height / 1.5,
-          blurBackground: false,
-          child: const BottomSheetBibleStudyFilter(),
-        );
-      },
-    );
-  }
+  Future<void> _showLangFilter(BuildContext context) =>
+      showLanguageFilter(context, const BottomSheetBibleStudyFilter());
 
   Widget _buildBody(
     List<BibleStudy> topics, {
@@ -153,53 +140,26 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
     return RefreshIndicator.adaptive(
       onRefresh: () => _getBibleStudyList(),
       child: topics.isNotEmpty
-          ? ListView.builder(
-              cacheExtent: 0,
-              itemCount: sorted.length,
-              itemBuilder: (context, index) {
-                return AnimationWrapper(
-                  child: Column(
-                    children: [
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: newTopicIds.contains(sorted[index].id)
-                            ? const _NewDot()
-                            : Container(width: 40),
-                        title: Text(
-                          sorted[index].topic,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 3,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium!
-                              .copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(
-                          sorted[index].subtopic,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 3,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        trailing: const Icon(Icons.arrow_forward_ios),
-                        onTap: () {
-                          getIt<BibleStudyBloc>().add(
-                            BibleStudyEvent.topicOpened(sorted[index].id),
-                          );
-                          context.go(
-                            '/$BIBLE_STUDY/$ONE_TOPIC_SCREEN/${sorted[index].id}',
-                          );
-                        },
-                      ),
-                      Divider(
-                        indent: 50,
-                        color: getDividerColor(index),
-                        thickness: 1.2,
-                      ),
-                    ],
-                  ),
-                );
-              },
-            )
+          ? SafeArea(
+              top: false,
+              child: ListView.builder(
+                cacheExtent: 0,
+                itemCount: sorted.length,
+                itemBuilder: (context, index) {
+                  final topic = sorted[index];
+                  return SectionListTile(
+                    title: topic.topic,
+                    subtitle: topic.subtopic,
+                    icon: Icons.menu_book_outlined,
+                    isNew: newTopicIds.contains(topic.id),
+                    onTap: () {
+                      getIt<BibleStudyBloc>()
+                          .add(BibleStudyEvent.topicOpened(topic.id));
+                      context.go('/$BIBLE_STUDY/$ONE_TOPIC_SCREEN/${topic.id}');
+                    },
+                  );
+                },
+              ))
           : const NoContentWarning(),
     );
   }
@@ -226,26 +186,5 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
 
   void _notifyScreenOpened() {
     getIt<BibleStudyBloc>().add(const BibleStudyEvent.screenOpened());
-  }
-}
-
-class _NewDot extends StatelessWidget {
-  const _NewDot();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 40,
-      child: Center(
-        child: Container(
-          width: 10,
-          height: 10,
-          decoration: const BoxDecoration(
-            color: Colors.redAccent,
-            shape: BoxShape.circle,
-          ),
-        ),
-      ),
-    );
   }
 }

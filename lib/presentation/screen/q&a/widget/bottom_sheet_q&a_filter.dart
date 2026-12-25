@@ -4,11 +4,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:icoc/core/constants.dart';
 import 'package:icoc/core/user_languages.dart';
+import 'package:icoc/core/notifications/push_notification_service.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/q&a_bloc/list_q&a/q&a_bloc.dart';
-import 'package:icoc/presentation/widget/checkbox_list_tile.dart';
-
-import 'package:icoc/core/notifications/push_notification_service.dart';
+import 'package:icoc/presentation/widget/language_filter_sheet.dart';
 
 class BottomSheetQandAFilter extends StatefulWidget {
   const BottomSheetQandAFilter({super.key});
@@ -18,84 +17,42 @@ class BottomSheetQandAFilter extends StatefulWidget {
 }
 
 class _BottomSheetQandAFilterState extends State<BottomSheetQandAFilter> {
-  final qAndAUserLanguagesHandler = getIt<QandAUserLanguagesHandler>();
-  @override
-  void initState() {
-    super.initState();
-  }
+  final handler = getIt<QandAUserLanguagesHandler>();
 
   @override
   Widget build(BuildContext context) {
-    final bool notEmpty = getIt<QandABloc>().state != const QandAState.empty();
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      height: MediaQuery.of(context).size.height / 1.6,
-      child: Column(
+    return LanguageFilterSheet(
+      languages: handler.languages,
+      onlyOne: true,
+      actions: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.arrow_downward),
-                onPressed: () {
-                  if (notEmpty)
-                    getIt<QandABloc>().add(const QandAEvent.requested(
-                        order: OrderEnum.descending));
-                },
-                tooltip: 'Sort articles descending'.tr(),
-              ),
-              IconButton(
-                icon: const Icon(Icons.arrow_upward),
-                onPressed: () {
-                  if (notEmpty)
-                    getIt<QandABloc>().add(
-                        const QandAEvent.requested(order: OrderEnum.ascending));
-                },
-                tooltip: 'Sort articles ascending'.tr(),
-              ),
-              IconButton(
-                icon: const Icon(Icons.shuffle),
-                onPressed: () {
-                  if (notEmpty)
-                    getIt<QandABloc>().add(
-                        const QandAEvent.requested(order: OrderEnum.random));
-                },
-                tooltip: 'Shuffle'.tr(),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Text(
-              'Filter languages'.tr(),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              children: List.generate(
-                  qAndAUserLanguagesHandler.languages.length, (index) {
-                return MyCheckboxListTile(
-                    allLanguages: qAndAUserLanguagesHandler.languages,
-                    label: qAndAUserLanguagesHandler.languages.keys
-                        .toList()[index],
-                    callback: (Map<String, dynamic> activeLanguages) async {
-                      await qAndAUserLanguagesHandler
-                          .saveAllLanguages(activeLanguages);
-
-                      unawaited(getIt<PushNotificationService>()
-                          .syncTopicLangSubscriptionsFor(
-                              'qanda', activeLanguages));
-                      getIt<QandABloc>().add(const QandAEvent.requested());
-                      setState(() {});
-                    },
-                    onlyOneActiveLangAllowed: true,
-                    key: ValueKey('$index'));
-              }),
-            ),
-          ),
+          _sortButton(Icons.arrow_downward, 'Sort articles descending'.tr(),
+              OrderEnum.descending),
+          _sortButton(Icons.arrow_upward, 'Sort articles ascending'.tr(),
+              OrderEnum.ascending),
+          _sortButton(Icons.shuffle, 'Shuffle'.tr(), OrderEnum.random),
         ],
       ),
+      onChanged: (languages) async {
+        await handler.saveAllLanguages(languages);
+        unawaited(getIt<PushNotificationService>()
+            .syncTopicLangSubscriptionsFor('qanda', languages));
+        getIt<QandABloc>().add(const QandAEvent.requested());
+        if (mounted) setState(() {});
+      },
+    );
+  }
+
+  Widget _sortButton(IconData icon, String tooltip, OrderEnum order) {
+    final bloc = getIt<QandABloc>();
+    return IconButton(
+      icon: Icon(icon),
+      tooltip: tooltip,
+      color: Theme.of(context).colorScheme.primary,
+      onPressed: bloc.state == const QandAState.empty()
+          ? null
+          : () => bloc.add(QandAEvent.requested(order: order)),
     );
   }
 }

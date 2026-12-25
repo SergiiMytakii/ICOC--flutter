@@ -7,88 +7,82 @@ import 'package:icoc/core/helpers/youtube_thumbnail_helper.dart';
 import 'package:icoc/domain/model/youtube_video/youtube_video.dart';
 import 'package:icoc/core/routes/app_routes.dart';
 
-class VideoCard extends StatefulWidget {
-  const VideoCard({
-    super.key,
-    required this.youtubeVideos,
-  });
+class VideoCard extends StatelessWidget {
+  const VideoCard(
+      {super.key, required this.youtubeVideos, required this.playlistName});
 
   final YoutubeVideo youtubeVideos;
+  final String? playlistName;
 
-  @override
-  State<VideoCard> createState() => _VideoCardState();
-}
-
-class _VideoCardState extends State<VideoCard> {
-  String videoId = '';
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  void getVideoId(BuildContext context) {
-    if (widget.youtubeVideos.link.isNotEmpty &&
-        widget.youtubeVideos.link.contains('yout')) {
-      try {
-        videoId = YoutubeThumbnailHelper.videoIdFromInput(
-                widget.youtubeVideos.link) ??
-            '';
-      } on Exception catch (e, stackTrace) {
-        AppToast.show(context,
-            title: 'Error'.tr(), body: 'Can not play video'.tr());
-        logError(e, stackTrace);
-      }
-    } else {
-      videoId = widget.youtubeVideos.link;
-      // log.v(videoId);
+  String getVideoId(BuildContext context) {
+    final link = youtubeVideos.link;
+    if (!link.contains('yout')) return link;
+    try {
+      return YoutubeThumbnailHelper.videoIdFromInput(link) ?? '';
+    } on Exception catch (e, stackTrace) {
+      AppToast.show(context,
+          title: 'Error'.tr(), body: 'Can not play video'.tr());
+      logError(e, stackTrace);
+      return '';
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    getVideoId(context);
-    final double thumbnailHeight = MediaQuery.of(context).size.width / 16 * 9;
-    return widget.youtubeVideos.thumbnail != null
-        ? Column(
-            children: [
-              InkWell(
-                onTap: () {
-                  context.go(
-                    '/$VIDEO/$LIST_VIDEOS_SCREEN/${widget.youtubeVideos.playlistId}/$VIDEO_PLAYER/$videoId',
-                  );
-                },
-                child: SizedBox(
-                  width: double.infinity,
-                  height: thumbnailHeight,
-                  child: Image.network(
-                    widget.youtubeVideos.thumbnail!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const ColoredBox(
-                      color: Colors.black12,
-                      child: Center(
-                        child: Icon(Icons.broken_image_outlined),
-                      ),
-                    ),
+    final thumbnail = youtubeVideos.thumbnail;
+    if (thumbnail == null) return const SizedBox.shrink();
+    final videoId = getVideoId(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.go(
+          '/$VIDEO/$LIST_VIDEOS_SCREEN/${youtubeVideos.playlistId}/$VIDEO_PLAYER/$videoId',
+          extra: playlistName,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.network(
+                  thumbnail,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => ColoredBox(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    child: Icon(Icons.broken_image_outlined,
+                        color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ),
               ),
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(widget.youtubeVideos.title ?? '',
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyMedium!),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(Icons.play_circle_outline,
+                    color: theme.colorScheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    youtubeVideos.title?.trim().isNotEmpty == true
+                        ? youtubeVideos.title!
+                        : 'Video'.tr(),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium!.copyWith(
+                      height: 1.3,
+                      fontWeight: FontWeight.w600,
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
-          )
-        : Container();
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

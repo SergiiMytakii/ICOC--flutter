@@ -1,13 +1,11 @@
 import 'dart:async';
 
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:icoc/core/user_languages.dart';
+import 'package:icoc/core/notifications/push_notification_service.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/video_bloc/video_bloc.dart';
-import 'package:icoc/presentation/widget/checkbox_list_tile.dart';
-
-import 'package:icoc/core/notifications/push_notification_service.dart';
+import 'package:icoc/presentation/widget/language_filter_sheet.dart';
 
 class BottomSheetVideoFilter extends StatefulWidget {
   const BottomSheetVideoFilter({super.key});
@@ -17,62 +15,19 @@ class BottomSheetVideoFilter extends StatefulWidget {
 }
 
 class _BottomSheetVideoFilterState extends State<BottomSheetVideoFilter> {
-  final videosUserLanguagesHandler = getIt<VideosUserLanguagesHandler>();
-
-  @override
-  void initState() {
-    super.initState();
-  }
+  final handler = getIt<VideosUserLanguagesHandler>();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      height: MediaQuery.of(context).size.height / 1.6,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Center(
-              child: Text(
-                'Filter languages'.tr(),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-          ),
-          Expanded(
-            child: videosUserLanguagesHandler.languages.isEmpty
-                ? Center(
-                    child: Text(
-                      'No languages available'.tr(),
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  )
-                : ListView(
-                    children: List.generate(
-                        videosUserLanguagesHandler.languages.length, (index) {
-                      return MyCheckboxListTile(
-                          allLanguages: videosUserLanguagesHandler.languages,
-                          label: videosUserLanguagesHandler.languages.keys
-                              .toList()[index],
-                          callback:
-                              (Map<String, dynamic> activeLanguages) async {
-                            await videosUserLanguagesHandler
-                                .saveAllLanguages(activeLanguages);
-
-                            unawaited(getIt<PushNotificationService>()
-                                .syncTopicLangSubscriptionsFor(
-                                    'video', activeLanguages));
-                            getIt<VideoBloc>()
-                                .add(const VideoEvent.listRequested());
-                            setState(() {});
-                          },
-                          key: ValueKey('$index'));
-                    }),
-                  ),
-          ),
-        ],
-      ),
+    return LanguageFilterSheet(
+      languages: handler.languages,
+      onChanged: (languages) async {
+        await handler.saveAllLanguages(languages);
+        unawaited(getIt<PushNotificationService>()
+            .syncTopicLangSubscriptionsFor('video', languages));
+        getIt<VideoBloc>().add(const VideoEvent.listRequested());
+        if (mounted) setState(() {});
+      },
     );
   }
 }

@@ -22,6 +22,8 @@ import 'package:icoc/presentation/widget/error_text_on_screen.dart';
 import 'package:icoc/presentation/widget/font_size_adjust_bottom_sheet.dart';
 import 'package:icoc/presentation/widget/loading.dart';
 import 'package:icoc/presentation/widget/scale_text.dart';
+import 'package:icoc/presentation/widget/reading_styles.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 
 class OneQandAScreen extends StatefulWidget {
   const OneQandAScreen({
@@ -41,9 +43,6 @@ class OneQandAScreen extends StatefulWidget {
 
 class _OneQandAScreenState extends State<OneQandAScreen>
     with WidgetsBindingObserver {
-  static const TextStyle fontStyle =
-      TextStyle(color: ScreenColors.QandA, fontWeight: FontWeight.bold);
-
   late final ScrollController _scrollController;
   double _lastOffset = 0;
   bool _restored = false;
@@ -153,25 +152,27 @@ class _OneQandAScreenState extends State<OneQandAScreen>
 
   @override
   Widget build(BuildContext context) {
-    final FontSizeAdjustBottomSheet fontSozeAdjust = FontSizeAdjustBottomSheet(
+    final FontSizeAdjustBottomSheet fontSizeAdjust = FontSizeAdjustBottomSheet(
       context: context,
-      color: ScreenColors.QandA,
+      color: Theme.of(context).colorScheme.primary,
     );
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('drawer_q_and_a'.tr()),
+        title: SectionTitle('drawer_q_and_a'.tr(), compact: true),
         centerTitle: true,
         actions: [
           IconButton(
+            tooltip: 'Share'.tr(),
             icon: const Icon(Icons.share),
             onPressed: _currentArticle == null
                 ? null
                 : () => _shareArticle(_currentArticle!),
           ),
           IconButton(
+            tooltip: 'Font size'.tr(),
             icon: const Icon(Icons.text_fields_outlined),
-            onPressed: () => fontSozeAdjust.bottomSheet(),
+            onPressed: () => fontSizeAdjust.bottomSheet(),
           ),
         ],
       ),
@@ -216,106 +217,113 @@ class _OneQandAScreenState extends State<OneQandAScreen>
           ),
           success: (QandAModel article) {
             _resolvedArticle = article;
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              controller: _scrollController,
-              child: BlocBuilder<FontSizeBloc, FontSizeState>(
-                builder: (BuildContext context, FontSizeState state) {
-                  _tryRestore();
-                  return state.maybeWhen(
-                    success: (double? fontSize) => ScaleText(
-                      fontSize: fontSize ?? 14,
-                      child: SelectionArea(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Question:'.tr(),
-                              style: fontStyle.copyWith(fontSize: fontSize),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              article.question,
-                              style: TextStyle(fontSize: fontSize),
-                            ),
-                            const SizedBox(height: 20),
-                            Text(
-                              'Answer:'.tr(),
-                              style: fontStyle.copyWith(fontSize: fontSize),
-                            ),
-                            const SizedBox(height: 10),
-                            if (article.answer.startsWith('<'))
-                              html.Html(
-                                data: _prepareAnswerHtml(
-                                  article.answer,
-                                  langHint: article.lang.name,
-                                ),
-                                onLinkTap: (String? url, __, ___) async {
-                                  final bool handled =
-                                      await BibleReferenceLinkHandler
-                                          .handleLinkTap(
-                                    context,
-                                    url: url,
-                                    langHint: article.lang.name,
-                                  );
-                                  if (handled) {
-                                    return;
-                                  }
-                                  final Uri? uri = Uri.tryParse(url ?? '');
-                                  if (uri != null) {
-                                    launchUrl(uri);
-                                  }
-                                },
-                                style: {
-                                  'body': html.Style(
-                                    fontSize: html.FontSize(fontSize ?? 14),
+            return SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  controller: _scrollController,
+                  child: BlocBuilder<FontSizeBloc, FontSizeState>(
+                    builder: (BuildContext context, FontSizeState state) {
+                      _tryRestore();
+                      return state.maybeWhen(
+                        success: (double? fontSize) {
+                          final theme = Theme.of(context);
+                          final body = theme.textTheme.bodyMedium!.copyWith(
+                            fontSize: fontSize ?? 14,
+                            height: 1.5,
+                          );
+                          final heading = body.copyWith(
+                            fontSize: (body.fontSize ?? 14) + 3,
+                            fontWeight: FontWeight.bold,
+                          );
+                          final metadata = body.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant);
+                          return ScaleText(
+                            fontSize: fontSize ?? 14,
+                            child: SelectionArea(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Question:'.tr(),
+                                    style: heading,
                                   ),
-                                  'h5': html.Style(
-                                    fontSize: html.FontSize(fontSize ?? 14),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    article.question,
+                                    style: body,
                                   ),
-                                  'p': html.Style(
-                                    fontSize: html.FontSize(fontSize ?? 14),
+                                  const Divider(height: 32),
+                                  Text(
+                                    'Answer:'.tr(),
+                                    style: heading,
                                   ),
-                                },
-                              )
-                            else
-                              Text(
-                                article.answer,
-                                style: TextStyle(fontSize: fontSize),
+                                  const SizedBox(height: 10),
+                                  if (article.answer.startsWith('<'))
+                                    html.Html(
+                                      data: _prepareAnswerHtml(
+                                        article.answer,
+                                        langHint: article.lang.name,
+                                      ),
+                                      onLinkTap: (String? url, __, ___) async {
+                                        final bool handled =
+                                            await BibleReferenceLinkHandler
+                                                .handleLinkTap(
+                                          context,
+                                          url: url,
+                                          langHint: article.lang.name,
+                                        );
+                                        if (handled) {
+                                          return;
+                                        }
+                                        final Uri? uri =
+                                            Uri.tryParse(url ?? '');
+                                        if (uri != null) {
+                                          launchUrl(uri);
+                                        }
+                                      },
+                                      style: readingStyles(
+                                          context, fontSize ?? 14),
+                                    )
+                                  else
+                                    Text(
+                                      article.answer,
+                                      style: body,
+                                    ),
+                                  if (article.youtubeLink != null)
+                                    _buildYoutubeLink(article, context, body),
+                                  const SizedBox(height: 20),
+                                  if (article.date != null)
+                                    Text(
+                                      '${'Date:'.tr()} ${article.date}',
+                                      style: metadata,
+                                    ),
+                                  if (article.author != null)
+                                    Text(
+                                      '${'Author:'.tr()} ${article.author}',
+                                      style: metadata,
+                                    ),
+                                  if (article.translatedBy != null)
+                                    Text(
+                                      '${'Translated by:'.tr()} ${article.translatedBy}',
+                                      style: metadata,
+                                    ),
+                                  if (article.source != null)
+                                    _buildActiveLink(
+                                      labelStyle: metadata,
+                                      label: 'Source:'.tr(),
+                                      url: article.source!,
+                                    ),
+                                ],
                               ),
-                            if (article.youtubeLink != null)
-                              _buildYoutubeLink(article, context, fontSize),
-                            const SizedBox(height: 20),
-                            if (article.date != null)
-                              Text(
-                                '${'Date:'.tr()} ${article.date}',
-                                style: fontStyle.copyWith(fontSize: fontSize),
-                              ),
-                            if (article.author != null)
-                              Text(
-                                '${'Author:'.tr()} ${article.author}',
-                                style: fontStyle.copyWith(fontSize: fontSize),
-                              ),
-                            if (article.translatedBy != null)
-                              Text(
-                                '${'Translated by:'.tr()} ${article.translatedBy}',
-                                style: fontStyle.copyWith(fontSize: fontSize),
-                              ),
-                            if (article.source != null)
-                              _buildActiveLink(
-                                fontSize: fontSize,
-                                label: 'Source:'.tr(),
-                                url: article.source!,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    orElse: () => Container(),
-                  );
-                },
-              ),
-            );
+                            ),
+                          );
+                        },
+                        orElse: () => const SizedBox.shrink(),
+                      );
+                    },
+                  ),
+                ));
           },
           error: (String message) => RefreshIndicator.adaptive(
             onRefresh: _getArticle,
@@ -350,31 +358,41 @@ class _OneQandAScreenState extends State<OneQandAScreen>
     return linked;
   }
 
-  GestureDetector _buildYoutubeLink(
-      QandAModel article, BuildContext context, double? fontSize) {
-    return GestureDetector(
+  TextStyle _linkStyle(TextStyle body) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return body.copyWith(
+      color: accent,
+      decoration: TextDecoration.underline,
+      decorationColor: accent,
+    );
+  }
+
+  Widget _buildYoutubeLink(
+      QandAModel article, BuildContext context, TextStyle body) {
+    return InkWell(
       onTap: () {
         final String videoId =
             YoutubeThumbnailHelper.videoIdFromInput(article.youtubeLink!) ?? '';
         context.go('/$Q_AND_ANSVERS/$Q_AND_A_VIDEO_PLAYER/$videoId');
       },
-      child: Text(
-        article.youtubeLink!,
-        style: fontStyle.copyWith(
-          fontSize: fontSize! - 5,
-          color: Colors.blue,
-          decoration: TextDecoration.underline,
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(children: [
+          Icon(Icons.play_circle_outline,
+              color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 8),
+          Expanded(child: Text(article.youtubeLink!, style: _linkStyle(body))),
+        ]),
       ),
     );
   }
 
-  GestureDetector _buildActiveLink({
-    double? fontSize,
+  Widget _buildActiveLink({
+    required TextStyle labelStyle,
     required String label,
     required String url,
   }) {
-    return GestureDetector(
+    return InkWell(
       onTap: () async {
         final String urlString = url.toLowerCase();
         final Uri uri = urlString.startsWith('http')
@@ -385,27 +403,11 @@ class _OneQandAScreenState extends State<OneQandAScreen>
           launchUrl(uri);
         }
       },
-      child: Row(
-        children: [
-          Text(
-            label,
-            style: fontStyle.copyWith(fontSize: fontSize),
-          ),
-          Expanded(
-            child: Text(
-              url,
-              style: fontStyle.copyWith(
-                decoration: TextDecoration.underline,
-                fontSize: fontSize,
-                color: Colors.blue,
-              ),
-              overflow: TextOverflow.ellipsis,
-              softWrap: false,
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
-      ),
+      child: Text.rich(TextSpan(
+        text: '$label ',
+        style: labelStyle,
+        children: [TextSpan(text: url, style: _linkStyle(labelStyle))],
+      )),
     );
   }
 

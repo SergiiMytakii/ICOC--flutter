@@ -9,13 +9,15 @@ class AnimatedFilterIconButton extends StatefulWidget {
   final String shouldAnimate;
   final bool shouldAnimateForever;
   final String? primaryLanguage;
+  final String? tooltip;
 
   const AnimatedFilterIconButton(
       {super.key,
       required this.onTap,
       required this.shouldAnimate,
       this.shouldAnimateForever = false,
-      this.primaryLanguage});
+      this.primaryLanguage,
+      this.tooltip});
 
   @override
   State<AnimatedFilterIconButton> createState() =>
@@ -48,7 +50,7 @@ class _AnimatedFilterIconButtonState extends State<AnimatedFilterIconButton>
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final tint = ColorTween(begin: colors.primary, end: colors.onSurface);
-    final tooltip = 'icon_button_actions_app_bar_filter'.tr();
+    final tooltip = widget.tooltip ?? 'icon_button_actions_app_bar_filter'.tr();
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {

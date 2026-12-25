@@ -3,6 +3,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:icoc/core/helpers/language_display_helper.dart';
 
 class MyCheckboxListTile extends StatefulWidget {
   @override
@@ -48,10 +49,10 @@ class _MyCheckboxListTileState extends State<MyCheckboxListTile> {
     return CheckboxListTile(
         key: widget.key,
         controlAffinity: ListTileControlAffinity.leading,
-        title: Text(widget.label.tr(),
-            style: Theme.of(context).textTheme.titleLarge!),
+        title: Text(LanguageDisplayHelper.translatedDisplayName(widget.label),
+            style: Theme.of(context).textTheme.bodyLarge),
         value: _localLanguages[widget.label],
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+        contentPadding: EdgeInsets.zero,
         secondary: widget.trailingIcon,
         onChanged: (val) {
           if (val != null) {
