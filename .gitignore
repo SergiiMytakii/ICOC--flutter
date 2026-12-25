@@ -416,3 +416,7 @@ fabric.properties
 
 
 # End of https://www.toptal.com/developers/gitignore/api/flutter,dart,kotlin,android,androidstudio,gradle,swift
+# App Store Connect private keys
+*.p8
+.env
+.env.local
