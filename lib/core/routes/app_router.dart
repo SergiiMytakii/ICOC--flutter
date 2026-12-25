@@ -165,6 +165,15 @@ final GoRouter router = GoRouter(
           ),
 
           GoRoute(
+            path: CHURCH_CONTACTS,
+            builder: (BuildContext context, GoRouterState state) =>
+                const WebViewScreen(
+              url: 'https://icoc-maps-demo.vasiliysergeevich94.chatgpt.site/',
+              titleKey: 'Church contacts',
+            ),
+          ),
+
+          GoRoute(
             path: WEBVIEW_SCREEN,
             builder: (BuildContext context, GoRouterState state) {
               final String? url = state.extra is String

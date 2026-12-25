@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class WebViewScreen extends StatefulWidget {
   final String url;
-  const WebViewScreen({super.key, required this.url});
+  final String? titleKey;
+  const WebViewScreen({super.key, required this.url, this.titleKey});
 
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
@@ -22,16 +24,43 @@ class _WebViewScreenState extends State<WebViewScreen> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0x00000000))
       ..setNavigationDelegate(NavigationDelegate(
-        onPageStarted: (_) => setState(() => _loading = true),
-        onPageFinished: (_) => setState(() => _loading = false),
+        onNavigationRequest: _handleNavigation,
+        onPageStarted: (_) {
+          if (mounted) setState(() => _loading = true);
+        },
+        onPageFinished: (_) {
+          if (mounted) setState(() => _loading = false);
+        },
       ))
       ..loadRequest(Uri.parse(widget.url));
+  }
+
+  Future<NavigationDecision> _handleNavigation(NavigationRequest request) async {
+    final uri = Uri.tryParse(request.url);
+    if (uri == null || (uri.scheme != 'tel' && uri.scheme != 'mailto')) {
+      return NavigationDecision.navigate;
+    }
+    if (request.isMainFrame) {
+      var opened = false;
+      try {
+        opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } on PlatformException {
+        // Some platforms throw when no compatible app is installed.
+      }
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Oops.. something went wrong..'.tr())),
+        );
+      }
+    }
+    return NavigationDecision.prevent;
   }
 
   @override
   Widget build(BuildContext context) {
     final uri = Uri.tryParse(widget.url);
-    final title = uri?.host.isNotEmpty == true ? uri!.host : 'Open Link'.tr();
+    final title = widget.titleKey?.tr(context: context) ??
+        (uri?.host.isNotEmpty == true ? uri!.host : 'Open Link'.tr());
     return Scaffold(
       appBar: AppBar(
         title: Text(title),

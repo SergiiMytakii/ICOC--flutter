@@ -1,5 +1,6 @@
 {
   
+    "Church contacts": "Kontakty do kościołów",
     "Feedbacks": "Opinie",
     "Sort articles descending": "Sortuj artykuły malejąco",
     "Sort articles ascending": "Sortuj artykuły rosnąco",
@@ -169,9 +170,6 @@
   "Language": "Język",
   "Primary": "Podstawowy",
   "Insights": "Spostrzeżenia",
-  "Coming soon": "🚧 Wkrótce"
-
-  }
-  
-,
-"notification_choose_topics": "Wybierz tematy, o których chcesz otrzymywać powiadomienia"
+  "Coming soon": "🚧 Wkrótce",
+  "notification_choose_topics": "Wybierz tematy, o których chcesz otrzymywać powiadomienia"
+}
