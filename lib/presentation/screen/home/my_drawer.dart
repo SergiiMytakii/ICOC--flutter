@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:icoc/core/constants.dart';
 import 'package:icoc/core/routes/app_routes.dart';
 
 class AnimatedDrawerItem extends StatelessWidget {
@@ -19,19 +20,19 @@ class AnimatedDrawerItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = route == CHURCH_CONTACTS
+        ? ScreenColors.churchContactsOnDark
+        : Colors.white;
     return SlideTransition(
       position: animation,
       child: ListTile(
-        leading: Icon(
-          icon,
-          color: Colors.white,
-        ),
+        leading: Icon(icon, color: color),
         title: Text(
           title,
           style: Theme.of(context)
               .textTheme
               .titleMedium!
-              .copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+              .copyWith(color: color, fontWeight: FontWeight.bold),
         ),
         onTap: () => context.go(
           '/$route',

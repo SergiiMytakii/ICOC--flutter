@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:icoc/domain/model/q&a/q&a_model.dart';
+import 'package:icoc/core/constants.dart' show churchContactsUrl;
 import 'package:icoc/core/routes/app_routes.dart';
 import 'package:icoc/presentation/screen/bible_study/bible_study_screen.dart';
 import 'package:icoc/presentation/screen/bible_study/one_lesson_screen.dart';
@@ -168,7 +169,7 @@ final GoRouter router = GoRouter(
             path: CHURCH_CONTACTS,
             builder: (BuildContext context, GoRouterState state) =>
                 const WebViewScreen(
-              url: 'https://icoc-maps-demo.vasiliysergeevich94.chatgpt.site/',
+              url: churchContactsUrl,
               titleKey: 'Church contacts',
             ),
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:icoc/core/constants.dart' show churchContactsUrl;
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -28,8 +29,18 @@ class _WebViewScreenState extends State<WebViewScreen> {
         onPageStarted: (_) {
           if (mounted) setState(() => _loading = true);
         },
-        onPageFinished: (_) {
-          if (mounted) setState(() => _loading = false);
+        onPageFinished: (url) async {
+          if (!mounted) return;
+          setState(() => _loading = false);
+          if (url == churchContactsUrl) {
+            // The app bar already accounts for the status bar above the map.
+            await _controller.runJavaScript('''
+              {
+                const header = document.querySelector('.app > header.header');
+                if (header) header.style.paddingTop = getComputedStyle(header).paddingBottom;
+              }
+            ''');
+          }
         },
       ))
       ..loadRequest(Uri.parse(widget.url));
@@ -64,6 +75,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
+        titleSpacing: widget.url == churchContactsUrl ? 4 : null,
         centerTitle: true,
         actions: [
           IconButton(
