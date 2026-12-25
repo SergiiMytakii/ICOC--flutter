@@ -87,14 +87,16 @@ class VideoBloc extends Bloc<VideoEvent, VideoState> {
       // Keep the existing active state if the language was already present
       final bool wasActive =
           videoUserLanguagesHandler.languages[langName] ?? false;
-      updatedLanguages[langName] = wasActive || langName == locale;
+      updatedLanguages[langName] = wasActive;
     }
 
     // Ensure at least one language is active if none are currently active
     if (updatedLanguages.isNotEmpty &&
         !updatedLanguages.values.any((isActive) => isActive == true)) {
       // Activate the first available language or the user's locale if available
-      final String firstLang = updatedLanguages.keys.first;
+      final String firstLang = updatedLanguages.containsKey(locale)
+          ? locale
+          : updatedLanguages.keys.first;
       updatedLanguages[firstLang] = true;
     }
 
