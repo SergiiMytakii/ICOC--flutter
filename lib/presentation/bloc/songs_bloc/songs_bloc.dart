@@ -149,8 +149,10 @@ class SongsBloc extends Bloc<SongsEvent, SongsState> {
     );
     if (loadedState == null) return;
 
-    final allIds = loadedState.songs.map((s) => s.id).toSet();
-    await _newItemsStore.saveKnownSongIds(allIds);
+    // Search results and language filters expose only part of the catalog.
+    final known = _newItemsStore.getKnownSongIds()
+      ..addAll(loadedState.songs.map((song) => song.id));
+    await _newItemsStore.saveKnownSongIds(known);
 
     if (loadedState.unreadCount == 0) return;
     emit(loadedState.copyWith(unreadCount: 0));

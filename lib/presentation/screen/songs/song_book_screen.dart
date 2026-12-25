@@ -119,8 +119,15 @@ class _SongBookScreenState extends State<SongBookScreen> {
   SliverToBoxAdapter _buildEmptyWarning(BuildContext context) {
     return SliverToBoxAdapter(
       child: SizedBox(
-          height: MediaQuery.of(context).size.height,
-          child: const NoContentWarning()),
+        height: MediaQuery.of(context).size.height,
+        child: NoContentWarning(
+          noLanguagesSelected: context
+              .read<SongsBloc>()
+              .songsUserLanguagesHandler
+              .getActiveLanguages()
+              .isEmpty,
+        ),
+      ),
     );
   }
 

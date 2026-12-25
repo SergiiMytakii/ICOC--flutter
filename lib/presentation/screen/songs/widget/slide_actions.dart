@@ -21,14 +21,7 @@ class DeleteFromFavorites extends StatelessWidget {
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
         icon: Icons.heart_broken_outlined,
-        onPressed: (context) {
-          getIt<FavoriteSongStatusBloc>().add(
-              FavoriteSongStatusEvent.setStatusRequested(
-                  id: songId, isFavorite: false));
-
-          getIt<FavoriteSongsListBloc>()
-              .add(const FavoriteSongsEvent.getRequested());
-        });
+        onPressed: (context) => _setFavorite(context, songId, false));
   }
 }
 
@@ -47,14 +40,21 @@ class AddToFavorites extends StatelessWidget {
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
         icon: Icons.favorite,
-        onPressed: (context) {
-          getIt<FavoriteSongStatusBloc>().add(
-              FavoriteSongStatusEvent.setStatusRequested(
-                  id: songId, isFavorite: true));
-          getIt<FavoriteSongsListBloc>()
-              .add(const FavoriteSongsEvent.getRequested());
-          AppToast.show(context,
-              title: 'Favorites'.tr(), body: 'Added to favorite list'.tr());
-        });
+        onPressed: (context) => _setFavorite(context, songId, true));
+  }
+}
+
+Future<void> _setFavorite(
+    BuildContext context, int songId, bool favorite) async {
+  final failure =
+      await getIt<FavoriteSongStatusBloc>().saveFavorite(songId, favorite);
+  if (failure == null) {
+    getIt<FavoriteSongsListBloc>().add(const FavoriteSongsEvent.getRequested());
+  }
+  if (context.mounted && (favorite || failure != null)) {
+    AppToast.show(context,
+        title: 'Favorites'.tr(),
+        body:
+            failure?.toUserFriendlyMessage() ?? 'Added to favorite list'.tr());
   }
 }

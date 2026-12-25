@@ -147,8 +147,8 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    getIt<LocalCache>()
-        .saveString(StorageKeys.locale, context.locale.languageCode);
+    locale = context.locale.languageCode;
+    getIt<LocalCache>().saveString(StorageKeys.locale, locale);
     return AdaptiveTheme(
       initial: widget.savedThemeMode ?? AdaptiveThemeMode.system,
       light: myLightTheme,

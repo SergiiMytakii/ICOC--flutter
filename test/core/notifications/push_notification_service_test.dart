@@ -111,6 +111,18 @@ void main() {
     expect(topicStates['video'], isTrue);
   });
 
+  test('enabling video before first visit uses the current locale', () async {
+    await cache.removeValue(StorageKeys.videosAllLanguages);
+    await getIt.reset();
+    final handler = VideosUserLanguagesHandler(cache);
+    getIt.registerSingleton(handler);
+
+    await service.updateTopicSubscription(topic: 'video', enabled: true);
+
+    expect(service.subscribedTopics, containsAll(['video', 'video-lang-uk']));
+    expect(handler.languages, isEmpty);
+  });
+
   test('disabling video topic unsubscribes from base and language topics',
       () async {
     await cache.saveMap(StorageKeys.notificationTopics, <String, dynamic>{

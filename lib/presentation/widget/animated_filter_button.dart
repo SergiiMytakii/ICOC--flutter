@@ -38,11 +38,21 @@ class _AnimatedFilterIconButtonState extends State<AnimatedFilterIconButton>
     _initAnimation();
   }
 
+  @override
+  void didUpdateWidget(AnimatedFilterIconButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.shouldAnimateForever != widget.shouldAnimateForever) {
+      _initAnimation();
+    }
+  }
+
   void _initAnimation() {
     final shouldAnimate =
         getIt<LocalCache>().getBool(widget.shouldAnimate) ?? true;
     if (shouldAnimate || widget.shouldAnimateForever) {
       _controller.repeat(reverse: true);
+    } else {
+      _controller.reset();
     }
   }
 

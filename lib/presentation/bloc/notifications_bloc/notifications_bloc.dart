@@ -87,19 +87,16 @@ List<NotificationsModel> filterNotificationsByLang(
     List<NotificationsModel> notifications) {
   final List<NotificationsModel> filteredNotifications = [];
 
-  notifications.forEach((notif) {
-    final engNotification = notif.notifications
-        .where((notificationVersion) => notificationVersion.lang == 'en');
-
-    notif.notifications.removeWhere((item) => item.lang != locale);
-    //if no notifications on the current language exists then show english notifications
-    if (notif.notifications.isEmpty && engNotification.isNotEmpty) {
-      notif.notifications.add(engNotification.first);
+  for (final notification in notifications) {
+    final versions = notification.notifications;
+    final translated = versions.where((item) => item.lang == locale).toList();
+    if (translated.isEmpty) {
+      final english = versions.where((item) => item.lang == 'en').firstOrNull;
+      if (english == null) continue;
+      translated.add(english);
     }
-    if (notif.notifications.isNotEmpty) {
-      filteredNotifications.add(notif);
-    }
-  });
+    filteredNotifications.add(notification.copyWith(notifications: translated));
+  }
 
   return filteredNotifications;
 }

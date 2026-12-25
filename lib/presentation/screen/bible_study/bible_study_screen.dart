@@ -48,6 +48,7 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<BibleStudyBloc>();
     return Scaffold(
       appBar: _buildAppbar(),
       body: BlocConsumer<BibleStudyBloc, BibleStudyState>(

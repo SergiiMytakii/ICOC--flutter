@@ -44,14 +44,20 @@ class FavoriteSongStatusBloc
     Emitter<FavoriteSongStatusState> emit,
   ) async {
     emit(const FavoriteSongStatusState.loading());
-    final Either<Failure, bool> result =
-        await songsRepositoryImpl.setFavoriteSong(event.id, event.isFavorite);
-    return result.fold(
-      (failure) => emit(FavoriteSongStatusState.error(
-          message: failure.toUserFriendlyMessage())),
-      (success) {
-        emit(FavoriteSongStatusState.success(isFavorite: event.isFavorite));
-      },
+    final failure = await saveFavorite(event.id, event.isFavorite);
+    if (failure != null) {
+      emit(FavoriteSongStatusState.error(
+          message: failure.toUserFriendlyMessage()));
+      return;
+    }
+    emit(FavoriteSongStatusState.success(isFavorite: event.isFavorite));
+  }
+
+  Future<Failure?> saveFavorite(int id, bool isFavorite) async {
+    final result = await songsRepositoryImpl.setFavoriteSong(id, isFavorite);
+    return result.fold<Failure?>(
+      (failure) => failure,
+      (saved) => saved ? null : const Failure.internal(),
     );
   }
 }

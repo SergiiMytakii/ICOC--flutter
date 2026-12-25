@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:icoc/core/constants.dart';
-import 'package:icoc/core/user_languages.dart';
 import 'package:icoc/domain/model/bible_study/bible_study.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/bible_study_bloc/bible_study_bloc.dart';
@@ -25,21 +23,23 @@ class OneTopicScreen extends StatelessWidget {
             body: CustomRefreshIndicator(onRefresh: _getBibleStudyList),
           ),
           success: (topics, unreadCount, newTopicIds, newLessonIds) {
-            final bibleStudy = _receiveAndPrepareBibleStudy(topics);
+            final topic = context.read<BibleStudyBloc>().topicById(topicId);
+            final lessons = List<Lesson>.of(topic?.lessons ?? const [])
+              ..sort((a, b) => a.id.compareTo(b.id));
 
-            return bibleStudy != null
+            return topic != null
                 ? Scaffold(
                     appBar: AppBar(
-                      title: SectionTitle(bibleStudy.topic, compact: true),
+                      title: SectionTitle(topic.topic, compact: true),
                       centerTitle: true,
                     ),
                     body: SafeArea(
                         top: false,
                         child: ListView.builder(
                             cacheExtent: 0,
-                            itemCount: bibleStudy.lessons.length,
+                            itemCount: lessons.length,
                             itemBuilder: (context, index) {
-                              final lesson = bibleStudy.lessons[index];
+                              final lesson = lessons[index];
                               final isNew = newLessonIds.contains(lesson.id);
                               return SectionListTile(
                                 title: lesson.title,
@@ -54,7 +54,7 @@ class OneTopicScreen extends StatelessWidget {
                               );
                             })),
                   )
-                : CustomRefreshIndicator(onRefresh: _getBibleStudyList);
+                : const Scaffold(body: ErrorTextOnScreen());
           },
           error: (message) => const Scaffold(body: ErrorTextOnScreen()),
           empty: () => const SizedBox.shrink(),
@@ -65,31 +65,5 @@ class OneTopicScreen extends StatelessWidget {
 
   Future<void> _getBibleStudyList() async {
     getIt<BibleStudyBloc>().add(const BibleStudyEvent.listRequested());
-  }
-
-  BibleStudy? _receiveAndPrepareBibleStudy(List<BibleStudy> topics) {
-    final bibleStudy = topics.firstWhere(
-      (item) => item.id == int.parse(topicId),
-      orElse: () {
-        //search in all topics
-        return getIt<BibleStudyBloc>().allTopics.firstWhere(
-              (item) => item.id == int.parse(topicId),
-              orElse: () => BibleStudy.defaultBibleStudy,
-            );
-      },
-    );
-    final activeLanguages =
-        getIt<BibleStudyUserLanguagesHandler>().getActiveLanguages();
-    if (!activeLanguages.contains(bibleStudy.lang.name) &&
-        bibleStudy.lang != Languages.defaultLang) {
-      getIt<BibleStudyUserLanguagesHandler>()
-          .addLanguage(bibleStudy.lang.name, true)
-          .then((_) => _getBibleStudyList());
-      return null;
-    } else {
-      final sortedLessons = List<Lesson>.from(bibleStudy.lessons)
-        ..sort((a, b) => a.id.compareTo(b.id));
-      return bibleStudy.copyWith(lessons: sortedLessons);
-    }
   }
 }

@@ -1,4 +1,3 @@
-import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:icoc/domain/data_sources/local/local_cache.dart';
 import 'package:icoc/domain/data_sources/local/local_db_data_source.dart';
 import 'package:icoc/core/helpers/error_logger.dart';
@@ -46,7 +45,6 @@ class SqliteSongsDbImpl implements LocalSongsDB {
 
   Future<Database?> initDB() async {
     final String path = join((await getDatabasesPath()), DB_NAME);
-    // await deleteDatabase(path); // - if we need to clean database
 
     try {
       return await openDatabase(path, version: 1,
@@ -71,36 +69,20 @@ class SqliteSongsDbImpl implements LocalSongsDB {
 /* inserting songs into database */
   @override
   Future<bool> insertAllSongs(List<SongModel> songs) async {
-    // Get a reference to the database.
-    final Database? database = await db();
-    //clean tables before inserting new data
-    if (database != null) {
-      try {
-        await database.delete(TABLE_SONGS);
-        await insertTitlesAndTexts(songs, database);
-      } catch (e, stackTrace) {
-        logError(e, stackTrace);
-        //on error we delete db and make a second try
-        try {
-          final String path = join((await getDatabasesPath()), DB_NAME);
-          await deleteDatabase(path);
-          await FirebaseAnalytics.instance
-              .logEvent(name: 'Deleting DB and make second try to insert');
-          _db = null;
-          final Database? database = await db();
-          if (database != null) insertTitlesAndTexts(songs, database);
-        } catch (e, stackTrace) {
-          logError(e, stackTrace);
-          return false;
-        }
-      }
-    }
+    final database = await db();
+    if (database == null) return false;
+
+    // The search index shares a database with user favorites. Roll back only
+    // this refresh on failure and let the repository report the write error.
+    await database.transaction((txn) async {
+      await txn.delete(TABLE_SONGS);
+      await insertTitlesAndTexts(songs, txn);
+    });
     return true;
-    // printSongsDBHead();
   }
 
   Future<void> insertTitlesAndTexts(
-      List<SongModel> songs, Database database) async {
+      List<SongModel> songs, Transaction database) async {
     for (SongModel song in songs) {
       for (var songVersion in song.songVersions) {
         if (!songVersion.isChords) {
@@ -118,18 +100,6 @@ class SqliteSongsDbImpl implements LocalSongsDB {
           );
         }
       }
-    }
-    log.i('HAS BEEN INSERTED SONGS:  ${await songsInLocalDB}');
-  }
-
-  Future<int> get songsInLocalDB async {
-    final Database? database = await db();
-    if (database != null) {
-      final List<Map<String, dynamic>> songs =
-          await database.query(TABLE_SONGS, columns: [ID_SONG]);
-      return songs.length;
-    } else {
-      return 0;
     }
   }
 

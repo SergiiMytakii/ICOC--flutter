@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:icoc/presentation/widget/keep_screen_awake.dart';
 
 import 'package:icoc/core/helpers/youtube_thumbnail_helper.dart';
 import 'package:icoc/presentation/widget/youtube/youtube_embedded_player.dart';
@@ -21,7 +21,7 @@ class YoutubeVideoPlayerScreen extends StatefulWidget {
 }
 
 class _YoutubeVideoPlayerScreenState extends State<YoutubeVideoPlayerScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, KeepScreenAwake {
   Orientation? _lastOrientation;
   bool _isManualLandscape = false;
 
@@ -29,7 +29,6 @@ class _YoutubeVideoPlayerScreenState extends State<YoutubeVideoPlayerScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WakelockPlus.enable();
     _enterVideoScreenMode();
   }
 
@@ -49,7 +48,6 @@ class _YoutubeVideoPlayerScreenState extends State<YoutubeVideoPlayerScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _restoreAppScreenMode();
-    WakelockPlus.disable();
     super.dispose();
   }
 

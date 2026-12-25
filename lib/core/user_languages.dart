@@ -111,17 +111,9 @@ class QandAUserLanguagesHandler extends UserLanguagesHandler {
 class VideosUserLanguagesHandler extends UserLanguagesHandler {
   VideosUserLanguagesHandler(super._localCache) {
     final cachedLanguages = _localCache.getMap(StorageKeys.videosAllLanguages);
-    if (cachedLanguages == null || cachedLanguages.isEmpty) {
-      languages =
-          Map.from(languagesCodes).map((key, value) => MapEntry(key, false));
-      if (languages.containsKey(locale)) {
-        languages[locale] = true;
-      } else if (languages.isNotEmpty) {
-        languages[languages.keys.first] = true;
-      }
-    } else {
-      languages.addAll(cachedLanguages);
-    }
+    // The interface locale is resolved after dependency registration.
+    // Only the catalog can choose a supported default when nothing was saved.
+    if (cachedLanguages != null) languages.addAll(cachedLanguages);
   }
 
   @override
@@ -180,13 +172,15 @@ class SongsUserLanguagesHandler extends UserLanguagesHandler {
     await _localCache.saveMap(StorageKeys.allSongsLanguages, languages);
   }
 
-  String get primaryLang =>
-      _localCache.getString(StorageKeys.primaryLang) ?? locale;
+  String get primaryLang {
+    final preferred = _localCache.getString(StorageKeys.primaryLang) ?? locale;
+    return languages[preferred] == true ? preferred : firstActiveLang;
+  }
 
   Future<void> updatePrimaryLanguage(
     String lang,
   ) async {
-    _localCache.saveString(StorageKeys.primaryLang, lang);
+    await _localCache.saveString(StorageKeys.primaryLang, lang);
   }
 
   bool get isOneActiveLang =>

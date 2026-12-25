@@ -150,7 +150,7 @@ class _BottomSheetSongsFilterState extends State<BottomSheetSongsFilter> {
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           onPressed: () {
-            setState(() => orderByTitle = !orderByTitle);
+            setState(() => orderByTitle = byTitle);
             _orderSongs(orderByTitle);
           },
           child: Text(title, textAlign: TextAlign.center),

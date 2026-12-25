@@ -17,6 +17,12 @@ class BibleStudyBloc extends Bloc<BibleStudyEvent, BibleStudyState> {
   final BibleStudyUserLanguagesHandler bibleStudyUserLanguagesHandler;
   final NewItemsLocalStore _newItemsStore;
   List<BibleStudy> allTopics = [];
+  // Direct links address the complete catalog, independently of list filters.
+  BibleStudy? topicById(String topicId) {
+    final id = int.tryParse(topicId);
+    return allTopics.where((topic) => topic.id == id).firstOrNull;
+  }
+
   BibleStudyBloc(
     this.bibleStudyRepository,
     this.bibleStudyUserLanguagesHandler,

@@ -97,7 +97,10 @@ class _SongBookAppbarState extends State<SongBookAppbar> {
                 return AnimatedFilterIconButton(
                     shouldAnimateForever: shouldAnimate,
                     shouldAnimate: StorageKeys.shouldSongsFilterAnimate,
-                    primaryLanguage: songsUserLanguagesHandler.primaryLang,
+                    primaryLanguage:
+                        songsUserLanguagesHandler.getActiveLanguages().isEmpty
+                            ? null
+                            : songsUserLanguagesHandler.primaryLang,
                     onTap: () => _showSelectLangBottomSheet());
               },
             ),

@@ -698,8 +698,7 @@ class PushNotificationService {
           getIt<BibleStudyUserLanguagesHandler>().languages),
       'insights': Map<String, dynamic>.from(
           getIt<InsightsUserLanguagesHandler>().languages),
-      'video': Map<String, dynamic>.from(
-          getIt<VideosUserLanguagesHandler>().languages),
+      'video': _getLanguagesMapForTopicFromHandler('video'),
     };
 
     for (final entry in topicToLanguages.entries) {
@@ -719,8 +718,13 @@ class PushNotificationService {
         return Map<String, dynamic>.from(
             getIt<InsightsUserLanguagesHandler>().languages);
       case 'video':
-        return Map<String, dynamic>.from(
-            getIt<VideosUserLanguagesHandler>().languages);
+        final languages = getIt<VideosUserLanguagesHandler>().languages;
+        if (languages.isEmpty) {
+          // Before the first catalog request there is no saved selection.
+          final locale = _localCache.getString(StorageKeys.locale);
+          if (locale != null && locale.isNotEmpty) return {locale: true};
+        }
+        return Map<String, dynamic>.from(languages);
       default:
         return {};
     }

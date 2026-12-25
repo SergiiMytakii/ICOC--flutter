@@ -1,7 +1,6 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/video_bloc/video_bloc.dart';
 import 'package:icoc/presentation/screen/video/widget/video_card.dart';
 import 'package:icoc/presentation/widget/animation_wrapper.dart';
@@ -21,15 +20,40 @@ class ListVideosScreen extends StatefulWidget {
 }
 
 class _ListVideosState extends State<ListVideosScreen> {
+  // Catalog refreshes (including pushes) must not replace this route's videos.
+  late VideoBloc _playlist;
+
   @override
   void initState() {
-    FirebaseAnalytics.instance.logScreenView(screenName: 'Videos Screen');
-    _getVideosList();
     super.initState();
+    FirebaseAnalytics.instance.logScreenView(screenName: 'Videos Screen');
+    _openPlaylist();
+  }
+
+  @override
+  void didUpdateWidget(ListVideosScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.playlistId != oldWidget.playlistId) {
+      _playlist.close();
+      _openPlaylist();
+    }
+  }
+
+  void _openPlaylist() {
+    final catalog = context.read<VideoBloc>();
+    _playlist =
+        VideoBloc(catalog.videoRepository, catalog.videoUserLanguagesHandler);
+    _getVideosList();
+  }
+
+  @override
+  void dispose() {
+    _playlist.close();
+    super.dispose();
   }
 
   Future<void> _getVideosList() async {
-    getIt<VideoBloc>()
+    _playlist
         .add(VideoEvent.getVideosFromPlaylist(playlistId: widget.playlistId));
   }
 
@@ -43,6 +67,7 @@ class _ListVideosState extends State<ListVideosScreen> {
       body: SafeArea(
         top: false,
         child: BlocBuilder<VideoBloc, VideoState>(
+          bloc: _playlist,
           builder: (context, state) => state.maybeWhen(
             empty: () => const NoContentWarning(),
             getVideosFromPlaylistSuccess: (youtubeVideos) {

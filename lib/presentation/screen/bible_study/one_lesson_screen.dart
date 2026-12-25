@@ -17,7 +17,7 @@ import 'package:icoc/presentation/widget/reading_styles.dart';
 import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:icoc/presentation/widget/keep_screen_awake.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/domain/data_sources/local/local_cache.dart';
 
@@ -25,28 +25,27 @@ class OneLessonScreen extends StatefulWidget {
   final String lessonId;
   final String topicId;
 
-  OneLessonScreen({super.key, required this.lessonId, required this.topicId}) {
-    WakelockPlus.enable();
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight
-    ]);
-  }
+  const OneLessonScreen(
+      {super.key, required this.lessonId, required this.topicId});
 
   @override
   State<OneLessonScreen> createState() => _OneLessonScreenState();
 }
 
 class _OneLessonScreenState extends State<OneLessonScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, KeepScreenAwake {
   late final ScrollController _scrollController;
-  double _lastOffset = 0.0;
+  double _lastOffset = 0;
   bool _restored = false;
 
   @override
   void initState() {
     super.initState();
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight
+    ]);
     _scrollController = ScrollController();
     _scrollController.addListener(() {
       _lastOffset = _scrollController.offset;
@@ -83,8 +82,14 @@ class _OneLessonScreenState extends State<OneLessonScreen>
             loading: () => const Scaffold(
                 body: Center(child: CircularProgressIndicator())),
             success: (topics, unreadCount, newTopicIds, newLessonIds) {
-              final topic = _receiveTopic(topics);
-              final lesson = _receiveLesson(topic);
+              final topic =
+                  context.read<BibleStudyBloc>().topicById(widget.topicId);
+              final lessonId = int.tryParse(widget.lessonId);
+              final lesson =
+                  topic?.lessons.where((l) => l.id == lessonId).firstOrNull;
+              if (topic == null || lesson == null) {
+                return const Scaffold(body: ErrorTextOnScreen());
+              }
               final lessonHtml = BibleReferenceLinkifier.linkifyByLanguage(
                 htmlContent: lesson.text,
                 language: topic.lang,
@@ -152,20 +157,6 @@ class _OneLessonScreenState extends State<OneLessonScreen>
         '${lesson.title}\n\n${FormatTextHelper.extractFormattedText(lesson.text)}\n\n$hint\n$link';
 
     SharePlus.instance.share(ShareParams(text: text));
-  }
-
-  Lesson _receiveLesson(BibleStudy topic) {
-    return topic.lessons.firstWhere(
-      (item) => item.id == int.parse(widget.lessonId),
-      orElse: () => Lesson.defaultLesson,
-    );
-  }
-
-  BibleStudy _receiveTopic(List<BibleStudy> topics) {
-    return topics.firstWhere(
-      (item) => item.id == int.parse(widget.topicId),
-      orElse: () => BibleStudy.defaultBibleStudy,
-    );
   }
 
   void _saveReadingPosition() {

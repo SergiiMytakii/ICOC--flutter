@@ -1,8 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:icoc/core/user_languages.dart';
-import 'package:icoc/core/helpers/convert_languages_enum.dart';
+import 'package:icoc/core/helpers/app_toast.dart';
+import 'package:icoc/presentation/widget/error_text_on_screen.dart';
 import 'package:icoc/domain/model/songs/song_model.dart';
 import 'package:icoc/core/helpers/language_display_helper.dart';
 import 'package:icoc/injection.dart';
@@ -14,15 +14,14 @@ import 'package:icoc/core/routes/app_routes.dart';
 import 'package:icoc/presentation/screen/songs/widget/no_chords_tab.dart';
 import 'package:icoc/presentation/widget/loading.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:icoc/presentation/widget/keep_screen_awake.dart';
 import 'package:icoc/core/constants.dart';
 import 'package:icoc/presentation/widget/font_size_adjust_bottom_sheet.dart';
 import 'package:icoc/presentation/screen/songs/widget/song_version_tab.dart';
 
 class OneSongScreen extends StatefulWidget {
-  OneSongScreen({super.key, required this.songId, required this.primaryLang}) {
-    WakelockPlus.enable();
-  }
+  const OneSongScreen(
+      {super.key, required this.songId, required this.primaryLang});
   final String songId;
   final String primaryLang;
 
@@ -31,17 +30,34 @@ class OneSongScreen extends StatefulWidget {
 }
 
 class _OneSongScreenState extends State<OneSongScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, KeepScreenAwake {
   TabController? tabController;
-  SongModel? song;
-  bool hasChords = true;
-  SongVersion? chords;
+  bool _changingFavorite = false;
 
   @override
   void initState() {
-    getIt<FavoriteSongStatusBloc>().add(
-        FavoriteSongStatusEvent.statusRequested(id: int.parse(widget.songId)));
     super.initState();
+    _requestFavorite();
+  }
+
+  void _requestFavorite() {
+    final id = int.tryParse(widget.songId);
+    if (id != null) {
+      getIt<FavoriteSongStatusBloc>()
+          .add(FavoriteSongStatusEvent.statusRequested(id: id));
+    }
+  }
+
+  @override
+  void didUpdateWidget(OneSongScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.songId != oldWidget.songId ||
+        widget.primaryLang != oldWidget.primaryLang) {
+      tabController?.dispose();
+      tabController = null;
+      _changingFavorite = false;
+      _requestFavorite();
+    }
   }
 
   @override
@@ -52,87 +68,59 @@ class _OneSongScreenState extends State<OneSongScreen>
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-        top: false,
-        child: Builder(builder: (context) {
-          final List<SongModel> allSongs = context.watch<SongsBloc>().allSongs;
-          song = _receiveAndPrepareSong(allSongs);
+    final bloc = context.watch<SongsBloc>();
+    final id = int.tryParse(widget.songId);
+    final visible = bloc.allSongs.where((s) => s.id == id).firstOrNull;
+    final raw = bloc.rawSongs.where((s) => s.id == id).firstOrNull;
+    final versions = List<SongVersion>.of(visible?.songVersions ?? const []);
 
-          return song != null && tabController != null
-              ? Scaffold(
-                  appBar: _buildAppBar(context, song!, hasChords),
-                  body: _tabBarBuilder(song!, hasChords),
-                )
-              : _buildEmptyScreen();
-        }));
-  }
-
-  Scaffold _buildEmptyScreen() {
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.favorite_border),
-            onPressed: () {},
-          ),
-          IconButton(
-            icon: const Icon(Icons.share),
-            onPressed: () {},
-          ),
-          IconButton(
-            icon: const Icon(Icons.text_fields_outlined),
-            onPressed: () {},
-          ),
-        ],
-      ),
-      body: const Loading(),
-    );
-  }
-
-  SongModel? _receiveAndPrepareSong(List<SongModel> allSongs) {
-    if (allSongs.isEmpty) {
-      getIt<SongsBloc>().add(const SongsEvent.songsRequested());
-      return null;
+    // A shared song may be outside the current language filter. Resolve the
+    // requested translation locally, without reloading or changing preferences.
+    if (!versions.any((v) => v.lang.name == widget.primaryLang) &&
+        raw != null) {
+      versions.addAll(
+          raw.songVersions.where((v) => v.lang.name == widget.primaryLang));
     }
-
-    hasChords = true;
-    chords = null;
-
-    final SongModel song = allSongs.firstWhere(
-      (item) => item.id.toString() == widget.songId,
-      orElse: SongModel.defaultSong,
-    );
-//if no chords in the current language show chords in another language if available
-    if (!song.hasChords()) {
-      final SongModel rawSong = getIt<SongsBloc>().rawSongs.firstWhere(
-            (item) => item.id.toString() == widget.songId,
-            orElse: SongModel.defaultSong,
-          );
-      if (rawSong.hasChords()) {
-        hasChords = false;
-        chords = rawSong.songVersions.firstWhere((version) => version.isChords);
-      }
+    if (versions.isEmpty && raw != null) {
+      versions.addAll(raw.songVersions);
     }
-
-    //handle case when received song from a deep link has a primaryLang which is not active in app
-    if (!song
-        .getAllLangs()
-        .contains(convertLanguagesEnum(widget.primaryLang))) {
-      getIt<SongsUserLanguagesHandler>()
-          .addLanguage(widget.primaryLang, true)
-          .then(
-              (_) => getIt<SongsBloc>().add(const SongsEvent.songsRequested()));
-      return null;
-    } else {
-      final index =
-          song.getAllLangs().indexOf(convertLanguagesEnum(widget.primaryLang));
-      _ensureTabController(
-        tabsCount: song.songVersions.length + (hasChords ? 0 : 1),
-        initialIndex: index,
+    if (id == null || versions.isEmpty) {
+      final loading = id != null &&
+          (bloc.state is SongsInitial || bloc.state is SongsLoadingState);
+      return Scaffold(
+        appBar: AppBar(),
+        body: loading ? const Loading() : const ErrorTextOnScreen(),
       );
     }
-
-    return song;
+    final extraChords = !versions.any((v) => v.isChords)
+        ? raw?.songVersions.where((v) => v.isChords).firstOrNull
+        : null;
+    if (extraChords != null) versions.add(extraChords);
+    _ensureTabController(
+      tabsCount: versions.length,
+      initialIndex:
+          versions.indexWhere((v) => v.lang.name == widget.primaryLang),
+    );
+    return SafeArea(
+      top: false,
+      child: Scaffold(
+        appBar: _buildAppBar(context, id, versions, extraChords),
+        body: TabBarView(
+          controller: tabController,
+          children: [
+            for (final version in versions)
+              if (identical(version, extraChords))
+                ChordsTab(chords: version)
+              else
+                SongVersionTab(
+                  key: PageStorageKey<String>(
+                      'song-version-$id-${version.id}-${version.lang.name}'),
+                  songVersion: version,
+                ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _ensureTabController({
@@ -156,22 +144,34 @@ class _OneSongScreenState extends State<OneSongScreen>
     );
   }
 
-  AppBar _buildAppBar(BuildContext context, SongModel song, bool hasChords) {
+  AppBar _buildAppBar(BuildContext context, int songId,
+      List<SongVersion> versions, SongVersion? extraChords) {
     final fontSizeAdjust = FontSizeAdjustBottomSheet(context: context);
 
     return AppBar(
       bottom: TabBar(isScrollable: true, controller: tabController, tabs: [
-        for (var songVersion in song.songVersions)
-          Tab(text: _languageTabText(songVersion)),
-        //suggest chords tab if no chords versions in current lang
-        if (!hasChords)
+        for (final version in versions)
           Tab(
-            text: 'chords'.tr(),
-          ),
+              text: identical(version, extraChords)
+                  ? 'chords'.tr()
+                  : _languageTabText(version)),
       ]),
       elevation: 0,
       actions: [
-        BlocBuilder<FavoriteSongStatusBloc, FavoriteSongStatusState>(
+        BlocConsumer<FavoriteSongStatusBloc, FavoriteSongStatusState>(
+          listener: (context, state) {
+            if (!_changingFavorite || state is FavoriteSongStatusLoadingState)
+              return;
+            _changingFavorite = false;
+            if (state is GetFavoriteSongStatusSuccessState) {
+              getIt<FavoriteSongsListBloc>()
+                  .add(const FavoriteSongsEvent.getRequested());
+            } else if (state is FavoriteSongStatusErrorState) {
+              AppToast.show(context,
+                  title: 'Favorites'.tr(), body: state.message);
+              _requestFavorite();
+            }
+          },
           builder: (context, state) {
             return state.maybeWhen(
               success: (isFavorite) => IconButton(
@@ -184,11 +184,10 @@ class _OneSongScreenState extends State<OneSongScreen>
                   isFavorite ? Icons.favorite : Icons.favorite_border,
                 ),
                 onPressed: () {
+                  _changingFavorite = true;
                   getIt<FavoriteSongStatusBloc>().add(
                       FavoriteSongStatusEvent.setStatusRequested(
-                          id: song.id, isFavorite: !isFavorite));
-                  getIt<FavoriteSongsListBloc>()
-                      .add(const FavoriteSongsEvent.getRequested());
+                          id: songId, isFavorite: !isFavorite));
                 },
               ),
               orElse: () => const Icon(Icons.favorite_border),
@@ -201,7 +200,7 @@ class _OneSongScreenState extends State<OneSongScreen>
             Icons.share,
           ),
           onPressed: () {
-            shareSong(song);
+            shareSong(versions[tabController!.index]);
           },
         ),
         IconButton(
@@ -223,28 +222,11 @@ class _OneSongScreenState extends State<OneSongScreen>
     return '${'chords'.tr()} $languageLabel';
   }
 
-  TabBarView _tabBarBuilder(SongModel song, bool hasChords) {
-    return TabBarView(
-      controller: tabController,
-      children: [
-        for (final songVersion in song.songVersions)
-          SongVersionTab(
-            key: PageStorageKey<String>(
-              'song-version-${song.id}-${songVersion.id}-${songVersion.lang.name}',
-            ),
-            songVersion: songVersion,
-          ),
-        if (!hasChords && chords != null) ChordsTab(chords: chords!)
-      ],
-    );
-  }
-
-  void shareSong(SongModel song) {
-    final int index = tabController!.index;
-    String text = song.songVersions[index].text;
-    final String title = song.songVersions[index].title;
-    final String description = song.songVersions[index].description ?? '';
-    final String primaryLang = song.songVersions[index].lang.name;
+  void shareSong(SongVersion version) {
+    String text = version.text;
+    final title = version.title;
+    final description = version.description ?? '';
+    final primaryLang = version.lang.name;
 
     text = FormatTextHelper.extractFormattedText(text);
 

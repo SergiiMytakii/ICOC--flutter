@@ -40,6 +40,7 @@ class _ListTopicsScreenState extends State<ListTopicsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<VideoBloc>();
     return Scaffold(
       appBar: _buildAppBar(),
       body: BlocBuilder<VideoBloc, VideoState>(
