@@ -30,23 +30,26 @@ class _MyBottomNavigationBarState extends State<MyBottomNavigationBar> {
           const FavoritesScreen(),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        useLegacyColorScheme: false,
-        currentIndex: _selectedPageIndex,
-        onTap: (index) {
-          _selectPage(index);
-        },
-        items: [
-          BottomNavigationBarItem(
-            label: 'bottom_navigation_bar_list'.tr(),
-            icon: const Icon(Icons.queue_music),
-          ),
-          BottomNavigationBarItem(
-            label: 'bottom_navigation_bar_favorites'.tr(),
-            icon: const Icon(Icons.favorite_border),
-            activeIcon: const Icon(Icons.favorite),
-          ),
-        ],
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+            border:
+                Border(top: BorderSide(color: Theme.of(context).dividerColor))),
+        child: BottomNavigationBar(
+          useLegacyColorScheme: false,
+          currentIndex: _selectedPageIndex,
+          onTap: _selectPage,
+          items: [
+            BottomNavigationBarItem(
+              label: 'bottom_navigation_bar_list'.tr(),
+              icon: const Icon(Icons.queue_music),
+            ),
+            BottomNavigationBarItem(
+              label: 'bottom_navigation_bar_favorites'.tr(),
+              icon: const Icon(Icons.favorite_border),
+              activeIcon: const Icon(Icons.favorite),
+            ),
+          ],
+        ),
       ),
     );
   }

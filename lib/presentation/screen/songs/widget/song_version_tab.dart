@@ -1,4 +1,3 @@
-import 'package:adaptive_theme/adaptive_theme.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -98,6 +97,7 @@ class _SongVersionTabState extends State<SongVersionTab>
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _controller.dispose();
     _scrollTimer?.cancel();
     super.dispose();
@@ -106,6 +106,8 @@ class _SongVersionTabState extends State<SongVersionTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return BlocBuilder<FontSizeBloc, FontSizeState>(
       builder: (context, state) {
         return state.maybeWhen(
@@ -123,7 +125,7 @@ class _SongVersionTabState extends State<SongVersionTab>
                         child: Row(
                           children: [
                             IconButton(
-                              color: ScreenColors.songBook,
+                              color: colors.primary,
                               onPressed: () {
                                 setState(() {
                                   _transpose -= 1;
@@ -140,11 +142,11 @@ class _SongVersionTabState extends State<SongVersionTab>
                                   .textTheme
                                   .bodyMedium!
                                   .copyWith(
-                                      color: ScreenColors.songBook,
+                                      color: colors.primary,
                                       fontWeight: FontWeight.bold),
                             ),
                             IconButton(
-                              color: ScreenColors.songBook,
+                              color: colors.primary,
                               onPressed: () {
                                 setState(() {
                                   _transpose += 1;
@@ -155,10 +157,9 @@ class _SongVersionTabState extends State<SongVersionTab>
                               tooltip: 'Transpose up'.tr(),
                               icon: const Icon(Icons.music_note),
                             ),
-                            const SizedBox(width: 6),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 16),
                             IconButton(
-                              color: ScreenColors.songBook,
+                              color: colors.primary,
                               onPressed: () {
                                 setState(() {
                                   _autoScroll = !_autoScroll;
@@ -184,9 +185,8 @@ class _SongVersionTabState extends State<SongVersionTab>
                                   value: _scrollSpeed,
                                   min: 20,
                                   max: 100,
-                                  activeColor: ScreenColors.songBook,
-                                  inactiveColor: ScreenColors.songBook
-                                      .withValues(alpha: 0.5),
+                                  activeColor: colors.primary,
+                                  inactiveColor: colors.outlineVariant,
                                   onChanged: (v) {
                                     setState(() {
                                       _scrollSpeed = v;
@@ -204,7 +204,7 @@ class _SongVersionTabState extends State<SongVersionTab>
                       child: SingleChildScrollView(
                           controller: _scrollController,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 8),
+                              horizontal: 20, vertical: 16),
                           child: SelectionArea(
                             child: Column(
                               children: [
@@ -218,21 +218,24 @@ class _SongVersionTabState extends State<SongVersionTab>
                                           fontSize: (fontSize ?? 14) + 5,
                                           fontWeight: FontWeight.bold),
                                 ),
-                                Container(
-                                  alignment: Alignment.topRight,
-                                  margin:
-                                      const EdgeInsets.symmetric(vertical: 7),
-                                  child: Text(
-                                    widget.songVersion.description ?? '',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineSmall!
-                                        .copyWith(
-                                            fontSize: (fontSize ?? 14),
-                                            fontStyle: FontStyle.italic),
+                                if (widget.songVersion.description
+                                        ?.trim()
+                                        .isNotEmpty ??
+                                    false)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Text(
+                                      widget.songVersion.description!,
+                                      textAlign: TextAlign.center,
+                                      style:
+                                          theme.textTheme.bodyMedium!.copyWith(
+                                        color: colors.onSurfaceVariant,
+                                        fontSize: fontSize ?? 14,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 20),
                                 widget.songVersion.text.startsWith('<')
                                     ? html.Html(
                                         data: (widget.songVersion.isChords &&
@@ -246,7 +249,12 @@ class _SongVersionTabState extends State<SongVersionTab>
                                               )
                                             : widget.songVersion.text,
                                         style: {
+                                          '.song-chord': html.Style(
+                                            color: colors.primary,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                           'body': html.Style(
+                                              color: colors.onSurface,
                                               alignment: Alignment.center,
                                               fontSize: html.FontSize(
                                                   fontSize ?? 14)),
@@ -256,6 +264,8 @@ class _SongVersionTabState extends State<SongVersionTab>
                                             _hasChordsFormat(
                                                 widget.songVersion.text))
                                         ? RichText(
+                                            textScaler: MediaQuery.textScalerOf(
+                                                context),
                                             textAlign: TextAlign.center,
                                             text: TextSpan(
                                               style: Theme.of(context)
@@ -279,8 +289,7 @@ class _SongVersionTabState extends State<SongVersionTab>
                                                     .copyWith(
                                                         fontSize:
                                                             fontSize ?? 14,
-                                                        color: ScreenColors
-                                                            .songBook,
+                                                        color: colors.primary,
                                                         fontWeight:
                                                             FontWeight.bold),
                                               ),
@@ -305,7 +314,7 @@ class _SongVersionTabState extends State<SongVersionTab>
                     if ((widget.songVersion.youtubeVideos?.isNotEmpty ??
                             false) &&
                         !videoIsPlaying)
-                      _buldVideoPreview(widget.songVersion.youtubeVideos!),
+                      _buildVideoPreview(widget.songVersion.youtubeVideos!),
                     if (videoIsPlaying) _miniPlayerBuilder(constraints),
                   ],
                 );
@@ -438,12 +447,11 @@ class _SongVersionTabState extends State<SongVersionTab>
   }
 
   String _highlightChordsHtml(String text) {
-    const chordHex = '#ff595e';
     final regex = RegExp(
         r'(?<![A-Za-z])(([A-H](?:#|b)?)(?:(?:maj|min|m|dim|aug|sus(?:2|4)?|add)?\d*)?(?:/([A-H](?:#|b)?))?)(?![A-Za-z])');
     return text.replaceAllMapped(regex, (m) {
       final token = m.group(1)!;
-      return '<span style="color: $chordHex">$token</span>';
+      return '<span class="song-chord">$token</span>';
     });
   }
 
@@ -486,24 +494,17 @@ class _SongVersionTabState extends State<SongVersionTab>
     unawaited(_startPlayVideo(videoId));
   }
 
-  Widget _buldVideoPreview(List<YoutubeVideo> youtubeVideos) {
-    return Stack(
-      children: [
-        Container(
-          height: 110,
-          width: double.maxFinite,
-          color: AdaptiveTheme.of(context).theme.colorScheme.surface,
-        ),
-        Container(
-            height: 100,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: youtubeVideos
-                  .map((youtubeVideo) => VideoCard(
-                      youtubeVideo: youtubeVideo, onTap: _startPlayVideo))
-                  .toList(),
-            )),
-      ],
+  Widget _buildVideoPreview(List<YoutubeVideo> youtubeVideos) {
+    return SizedBox(
+      height: 110,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final video in youtubeVideos)
+            VideoCard(youtubeVideo: video, onTap: _startPlayVideo),
+        ],
+      ),
     );
   }
 
@@ -519,6 +520,7 @@ class _SongVersionTabState extends State<SongVersionTab>
   }
 
   Widget _miniPlayerBuilder(BoxConstraints constraints) {
+    final colors = Theme.of(context).colorScheme;
     final double expandedPlayerHeight =
         _calculateExpandedPlayerHeight(constraints);
     return Column(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -526,7 +528,7 @@ class _SongVersionTabState extends State<SongVersionTab>
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
-            color: ScreenColors.songBook,
+            color: colors.primary,
             onPressed: () {
               if (miniPlayerOpened) {
                 _controller.reverse();
@@ -544,7 +546,7 @@ class _SongVersionTabState extends State<SongVersionTab>
                 miniPlayerOpened ? Icons.arrow_downward : Icons.arrow_upward),
           ),
           IconButton(
-              color: ScreenColors.songBook,
+              color: colors.primary,
               onPressed: () async {
                 _controller.reverse().then((value) => setState(() {
                       videoIsPlaying = false;

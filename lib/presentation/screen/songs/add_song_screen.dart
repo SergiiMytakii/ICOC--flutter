@@ -21,12 +21,19 @@ class _AddSongScreenState extends State<AddSongScreen> {
   final TextEditingController linkController = TextEditingController();
   bool valid = true;
   @override
-  void initState() {
-    super.initState();
+  void dispose() {
+    titleController.dispose();
+    descriptionController.dispose();
+    textController.dispose();
+    linkController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final secondary = theme.textTheme.bodyMedium!
+        .copyWith(color: theme.colorScheme.onSurfaceVariant);
     return Scaffold(
       appBar: AppBar(
         title: Text('New song'.tr()),
@@ -52,11 +59,11 @@ class _AddSongScreenState extends State<AddSongScreen> {
               textCapitalization: TextCapitalization.sentences,
               keyboardType: TextInputType.text,
               decoration: InputDecoration(
-                contentPadding: const EdgeInsets.all(8),
+                contentPadding: const EdgeInsets.all(14),
                 errorText: valid ? null : 'Add title'.tr(),
                 labelText: 'Title'.tr(),
                 hintText: 'Add here title of the song'.tr(),
-                hintStyle: const TextStyle(fontSize: 14),
+                hintStyle: secondary,
               ),
             ),
             const SizedBox(
@@ -67,11 +74,11 @@ class _AddSongScreenState extends State<AddSongScreen> {
               textCapitalization: TextCapitalization.sentences,
               keyboardType: TextInputType.text,
               decoration: InputDecoration(
-                contentPadding: const EdgeInsets.all(8),
+                contentPadding: const EdgeInsets.all(14),
                 labelText: 'Description'.tr(),
                 hintText:
                     'Add here information like author, church etc...'.tr(),
-                hintStyle: const TextStyle(fontSize: 14),
+                hintStyle: secondary,
               ),
             ),
             const SizedBox(
@@ -83,11 +90,11 @@ class _AddSongScreenState extends State<AddSongScreen> {
               textCapitalization: TextCapitalization.sentences,
               keyboardType: TextInputType.text,
               decoration: InputDecoration(
-                contentPadding: const EdgeInsets.all(8),
+                contentPadding: const EdgeInsets.all(14),
                 errorText: valid ? null : 'Add text'.tr(),
                 labelText: 'Text and chords'.tr(),
                 hintText: 'Add here text of the song, chords'.tr(),
-                hintStyle: const TextStyle(fontSize: 14),
+                hintStyle: secondary,
                 alignLabelWithHint: true,
               ),
             ),
@@ -99,10 +106,10 @@ class _AddSongScreenState extends State<AddSongScreen> {
               textCapitalization: TextCapitalization.sentences,
               keyboardType: TextInputType.text,
               decoration: InputDecoration(
-                contentPadding: const EdgeInsets.all(8),
+                contentPadding: const EdgeInsets.all(14),
                 labelText: 'Link'.tr(),
                 hintText: 'Add here link'.tr(),
-                hintStyle: const TextStyle(fontSize: 14),
+                hintStyle: secondary,
                 hintMaxLines: 2,
               ),
             ),
@@ -114,11 +121,11 @@ class _AddSongScreenState extends State<AddSongScreen> {
               child: Text('Send'.tr()),
             ),
             const SizedBox(
-              height: 50,
+              height: 24,
             ),
             Text(
               'suggestion to get admin panel'.tr(),
-              style: const TextStyle(fontSize: 20),
+              style: secondary,
               textAlign: TextAlign.center,
             ),
           ],

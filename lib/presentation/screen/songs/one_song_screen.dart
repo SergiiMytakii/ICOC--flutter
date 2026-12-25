@@ -158,7 +158,7 @@ class _OneSongScreenState extends State<OneSongScreen>
 
   AppBar _buildAppBar(BuildContext context, SongModel song, bool hasChords) {
     final fontSizeAdjust = FontSizeAdjustBottomSheet(
-        context: context, color: ScreenColors.songBook);
+        context: context, color: Theme.of(context).colorScheme.primary);
 
     return AppBar(
       bottom: TabBar(isScrollable: true, controller: tabController, tabs: [
@@ -176,7 +176,11 @@ class _OneSongScreenState extends State<OneSongScreen>
           builder: (context, state) {
             return state.maybeWhen(
               success: (isFavorite) => IconButton(
-                tooltip: 'to favorite'.tr(),
+                tooltip: isFavorite
+                    ? 'delete from favorites'.tr()
+                    : 'to favorite'.tr(),
+                color:
+                    isFavorite ? Theme.of(context).colorScheme.primary : null,
                 icon: Icon(
                   isFavorite ? Icons.favorite : Icons.favorite_border,
                 ),

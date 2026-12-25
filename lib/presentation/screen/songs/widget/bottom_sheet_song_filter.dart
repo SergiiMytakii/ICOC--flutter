@@ -35,78 +35,75 @@ class _BottomSheetSongsFilterState extends State<BottomSheetSongsFilter> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      height: MediaQuery.of(context).size.height / 1.5,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Center(
-              child: Text(
-                'Sort by'.tr(),
-                style: Theme.of(context).textTheme.titleLarge,
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height / 1.4 -
+            20 -
+            MediaQuery.viewPaddingOf(context).bottom,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Center(
+                child: Text(
+                  'Sort by'.tr(),
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
             ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _sortButton(context, 'By number'.tr(), orderByTitle == false),
-              _sortButton(context, 'By tittle'.tr(), orderByTitle == true)
-            ],
-          ),
-          const Padding(
-            padding: EdgeInsets.all(8),
-            child: Divider(
-              thickness: 1.5,
+            Row(
+              children: [
+                _sortButton('By number'.tr(), byTitle: false),
+                const SizedBox(width: 8),
+                _sortButton('By title'.tr(), byTitle: true),
+              ],
             ),
-          ),
-          Row(
-            children: [
-              const SizedBox(
-                width: 70,
+            const Divider(height: 32),
+            DefaultTextStyle(
+              style: theme.textTheme.labelMedium!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-              Text('Language'.tr()),
-              const Spacer(),
-              Text('Primary'.tr()),
-              const SizedBox(
-                width: 20,
-              ),
-            ],
-          ),
-          Expanded(
-            // margin: EdgeInsets.only(top: 10),
-            child: ListView.builder(
-                itemCount: allLanguages.length,
-                itemBuilder: (context, index) {
-                  final lang = allLanguages.keys.toList()[index];
-                  final isActive = allLanguages.values.toList()[index];
-                  final isPrimary = primaryLang == lang;
-                  return CheckboxListTile(
-                    controlAffinity: ListTileControlAffinity.leading,
-                    secondary: isActive ? _primaryLangSwitch(lang) : null,
-                    title: Text(
-                      LanguageDisplayHelper.translatedDisplayName(lang),
-                      style: Theme.of(context).textTheme.titleLarge!,
-                    ),
-                    value: isActive,
-                    key: ValueKey('$index'),
-                    onChanged: (val) {
-                      allLanguages[lang] = val ?? false;
-                      if (val! && songsUserLanguagesHandler.isOneActiveLang) {
-                        primaryLang = lang;
-                      }
-                      if (!val && isPrimary) {
-                        primaryLang = songsUserLanguagesHandler.primaryLang;
-                      }
+              child: Row(children: [
+                const SizedBox(width: 48),
+                Expanded(child: Text('Language'.tr())),
+                Expanded(child: Text('Primary'.tr(), textAlign: TextAlign.end)),
+              ]),
+            ),
+            Expanded(
+              child: ListView.builder(
+                  itemCount: allLanguages.length,
+                  itemBuilder: (context, index) {
+                    final lang = allLanguages.keys.toList()[index];
+                    final isActive = allLanguages.values.toList()[index];
+                    final isPrimary = primaryLang == lang;
+                    return CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      secondary: isActive ? _primaryLangSwitch(lang) : null,
+                      title: Text(
+                        LanguageDisplayHelper.translatedDisplayName(lang),
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                      value: isActive,
+                      key: ValueKey('$index'),
+                      onChanged: (val) {
+                        allLanguages[lang] = val ?? false;
+                        if (val! && songsUserLanguagesHandler.isOneActiveLang) {
+                          primaryLang = lang;
+                        }
+                        if (!val && isPrimary) {
+                          primaryLang = songsUserLanguagesHandler.primaryLang;
+                        }
 
-                      _saveAndRefresh();
-                    },
-                  );
-                }),
-          ),
-        ],
+                        _saveAndRefresh();
+                      },
+                    );
+                  }),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -136,29 +133,27 @@ class _BottomSheetSongsFilterState extends State<BottomSheetSongsFilter> {
     setState(() {});
   }
 
-  InkWell _sortButton(BuildContext context, String title, bool active) {
+  Widget _sortButton(String title, {required bool byTitle}) {
     final colors = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: () {
-        setState(() {
-          orderByTitle = !orderByTitle;
-        });
-        _orderSongs(orderByTitle);
-      },
-      child: Container(
-        height: 36,
-        width: MediaQuery.of(context).size.width / 3,
-        decoration: BoxDecoration(
-            color: active ? colors.primary : colors.surfaceContainer,
-            borderRadius: const BorderRadius.all(Radius.circular(4)),
-            border: Border.all(color: colors.primary)),
-        child: Center(
-          child: Text(
-            title,
-            style: TextStyle(
-                color: active ? colors.onPrimary : colors.primary,
-                fontWeight: FontWeight.bold),
+    final active = byTitle == orderByTitle;
+    return Expanded(
+      child: Semantics(
+        selected: active,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            foregroundColor: active ? colors.onPrimary : colors.onSurface,
+            backgroundColor: active ? colors.primary : colors.surfaceContainer,
+            side: BorderSide(color: active ? colors.primary : colors.outline),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
+          onPressed: () {
+            setState(() => orderByTitle = !orderByTitle);
+            _orderSongs(orderByTitle);
+          },
+          child: Text(title, textAlign: TextAlign.center),
         ),
       ),
     );

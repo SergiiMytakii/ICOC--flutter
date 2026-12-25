@@ -1,9 +1,9 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:icoc/core/helpers/handle_divider_color.dart';
 import 'package:icoc/domain/model/songs/song_model.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/songs_bloc/songs_bloc.dart';
@@ -124,10 +124,11 @@ class _SongBookScreenState extends State<SongBookScreen> {
     );
   }
 
-  SliverList _buildSongList(
+  Widget _buildSongList(
     List<SongModel> songs, {
     Set<int> newSongIds = const {},
   }) {
+    if (songs.isEmpty && query.isNotEmpty) return _noSearchResults();
     final sorted = newSongIds.isEmpty
         ? songs
         : [
@@ -139,7 +140,6 @@ class _SongBookScreenState extends State<SongBookScreen> {
         (BuildContext context, int index) {
           return SongCard(
             song: sorted[index],
-            dividerColor: getDividerColor(index),
             isNew: newSongIds.contains(sorted[index].id),
             slideActions: [
               AddToFavorites(songId: sorted[index].id),
@@ -151,13 +151,24 @@ class _SongBookScreenState extends State<SongBookScreen> {
     );
   }
 
-  SliverList _buildSearchResult(List<SongVersionLocal> songs) {
+  Widget _noSearchResults() {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 72),
+        child: Text('There is nothing here yet!'.tr(),
+            style: Theme.of(context).textTheme.titleMedium,
+            textAlign: TextAlign.center),
+      ),
+    );
+  }
+
+  Widget _buildSearchResult(List<SongVersionLocal> songs) {
+    if (songs.isEmpty) return _noSearchResults();
     return SliverList(
       delegate: SliverChildBuilderDelegate(
         (BuildContext context, int index) {
           return SongCardWithHighlighting(
             song: songs[index],
-            dividerColor: getDividerColor(index),
           );
         },
         childCount: songs.length,
