@@ -30,7 +30,7 @@ class GlobeImage extends StatelessWidget {
         gradient: const RadialGradient(
           center: Alignment(-0.15, 0),
           radius: 0.56,
-          colors: [Color(0x95061A33), Color(0x98061A33), Color(0x00061A33)],
+          colors: [Color(0xB0061A33), Color(0x98061A33), Color(0x00061A33)],
           stops: [0, 0.66, 0.97],
         ),
       ),
