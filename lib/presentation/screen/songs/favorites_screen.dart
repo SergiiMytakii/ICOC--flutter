@@ -37,9 +37,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           builder: (context, state) {
             return state.when(
               initial: () => Container(),
-              loading: () => Center(
-                child: Loading(),
-              ),
+              loading: () => const Center(child: Loading()),
               success: (songs) => songs.isEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),

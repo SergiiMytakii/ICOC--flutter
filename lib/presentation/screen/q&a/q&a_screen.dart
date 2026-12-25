@@ -67,7 +67,8 @@ class _QuestionsAndAnswersState extends State<QuestionsAndAnswers> {
                             return const SliverToBoxAdapter(
                                 child: SizedBox.shrink());
                           },
-                          loading: () => SliverToBoxAdapter(child: Loading()),
+                          loading: () =>
+                              const SliverToBoxAdapter(child: Loading()),
                           empty: () {
                             Future.delayed(const Duration(seconds: 3))
                                 .then((_) => showLangFilter(context));

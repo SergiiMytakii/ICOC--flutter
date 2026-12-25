@@ -1,21 +1,13 @@
 import 'package:flutter/material.dart';
 
 class Loading extends StatelessWidget {
-  final Color? color;
-  Loading({
-    super.key,
-    this.color,
-  });
+  const Loading({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return const SizedBox(
       height: 300,
-      child: Center(
-        child: CircularProgressIndicator.adaptive(
-          backgroundColor: color,
-        ),
-      ),
+      child: Center(child: CircularProgressIndicator.adaptive()),
     );
   }
 }

@@ -81,9 +81,10 @@ class _BibleVerseDialogState extends State<BibleVerseDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDarkTheme = Theme.of(context).brightness == Brightness.dark;
     return Dialog(
-      backgroundColor: isDarkTheme ? const Color(0xFF2A2A2A) : null,
+      insetPadding: MediaQuery.sizeOf(context).width < 360
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 24)
+          : null,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520, maxHeight: 560),
         child: Padding(
@@ -113,27 +114,13 @@ class _BibleVerseDialogState extends State<BibleVerseDialog> {
                       textScaler: const TextScaler.linear(0.95),
                     ),
                     child: DropdownButtonFormField<String>(
+                      isExpanded: true,
                       decoration: InputDecoration(
                         labelText: 'Version'.tr(),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 8,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(
-                              color: Colors.grey.withValues(alpha: 0.5)),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(
-                              color: Colors.grey.withValues(alpha: 0.5)),
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(
-                              color: Colors.grey.withValues(alpha: 0.5)),
                         ),
                       ),
                       initialValue: _selectedTranslation,

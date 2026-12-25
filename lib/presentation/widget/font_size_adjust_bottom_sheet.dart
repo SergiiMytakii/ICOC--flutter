@@ -7,12 +7,7 @@ import 'package:icoc/presentation/widget/modal_bottom_sheet.dart';
 
 class FontSizeAdjustBottomSheet {
   final BuildContext context;
-  final Color color;
-
-  FontSizeAdjustBottomSheet({
-    required this.context,
-    required this.color,
-  });
+  const FontSizeAdjustBottomSheet({required this.context});
 
   void bottomSheet() {
     showModalBottomSheet(
@@ -54,8 +49,9 @@ class FontSizeAdjustBottomSheet {
                       Container(
                         width: MediaQuery.of(context).size.width - 200,
                         child: Slider.adaptive(
-                          activeColor: color,
-                          inactiveColor: color,
+                          activeColor: Theme.of(context).colorScheme.primary,
+                          inactiveColor:
+                              Theme.of(context).colorScheme.outlineVariant,
                           label: 'Font size'.tr(),
                           value: fontSize ?? 14,
                           min: 12,

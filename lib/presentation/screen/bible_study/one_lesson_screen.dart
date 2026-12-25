@@ -74,8 +74,7 @@ class _OneLessonScreenState extends State<OneLessonScreen>
 
   @override
   Widget build(BuildContext context) {
-    final fontSizeAdjust = FontSizeAdjustBottomSheet(
-        context: context, color: Theme.of(context).colorScheme.primary);
+    final fontSizeAdjust = FontSizeAdjustBottomSheet(context: context);
 
     return BlocBuilder<BibleStudyBloc, BibleStudyState>(
       builder: (context, state) {

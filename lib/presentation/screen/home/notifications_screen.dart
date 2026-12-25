@@ -38,7 +38,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           builder: (context, state) {
             return state.when(
               initial: () => const SizedBox.shrink(),
-              loading: () => Loading(),
+              loading: () => const Loading(),
               success: (notifications) {
                 final items = notifications
                     .where((item) => item.notifications.isNotEmpty)

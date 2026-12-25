@@ -152,10 +152,7 @@ class _OneQandAScreenState extends State<OneQandAScreen>
 
   @override
   Widget build(BuildContext context) {
-    final FontSizeAdjustBottomSheet fontSizeAdjust = FontSizeAdjustBottomSheet(
-      context: context,
-      color: Theme.of(context).colorScheme.primary,
-    );
+    final fontSizeAdjust = FontSizeAdjustBottomSheet(context: context);
 
     return Scaffold(
       appBar: AppBar(
@@ -206,7 +203,7 @@ class _OneQandAScreenState extends State<OneQandAScreen>
             height: 700,
             child: Column(
               children: [
-                Loading(),
+                const Loading(),
                 Text(
                   'We are translating the article... It takes a bit more time'
                       .tr(),

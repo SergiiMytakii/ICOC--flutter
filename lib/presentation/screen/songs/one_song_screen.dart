@@ -85,7 +85,7 @@ class _OneSongScreenState extends State<OneSongScreen>
           ),
         ],
       ),
-      body: Loading(),
+      body: const Loading(),
     );
   }
 
@@ -157,8 +157,7 @@ class _OneSongScreenState extends State<OneSongScreen>
   }
 
   AppBar _buildAppBar(BuildContext context, SongModel song, bool hasChords) {
-    final fontSizeAdjust = FontSizeAdjustBottomSheet(
-        context: context, color: Theme.of(context).colorScheme.primary);
+    final fontSizeAdjust = FontSizeAdjustBottomSheet(context: context);
 
     return AppBar(
       bottom: TabBar(isScrollable: true, controller: tabController, tabs: [

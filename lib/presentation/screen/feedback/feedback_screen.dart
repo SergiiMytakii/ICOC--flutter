@@ -38,7 +38,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   child: BlocBuilder<FeedbackBloc, FeedbackState>(
                 builder: (context, state) => state.when(
                   initial: () => const SizedBox.shrink(),
-                  loading: () => Loading(),
+                  loading: () => const Loading(),
                   getFeedbackListSuccess: (feedbacks) => feedbacks.isEmpty
                       ? Center(child: Text('There is nothing here yet!'.tr()))
                       : ListView.separated(

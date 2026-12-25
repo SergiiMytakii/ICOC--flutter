@@ -155,7 +155,6 @@ class _MyAppState extends State<MyApp> {
       dark: myDarkTheme,
       builder: (light, dark) => MyMultiblocProvider(
         child: OverlaySupport.global(
-          toastTheme: ToastThemeData(textColor: Colors.white),
           child: MaterialApp.router(
             debugShowCheckedModeBanner: false,
             localizationsDelegates: context.localizationDelegates,
