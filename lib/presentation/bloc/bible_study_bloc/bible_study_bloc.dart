@@ -1,5 +1,4 @@
 import 'package:bloc/bloc.dart';
-import 'package:icoc/core/constants.dart';
 import 'package:icoc/core/user_languages.dart';
 import 'package:icoc/core/user_state/new_items_local_store.dart';
 import 'package:icoc/domain/model/bible_study/bible_study.dart';
@@ -116,33 +115,19 @@ class BibleStudyBloc extends Bloc<BibleStudyEvent, BibleStudyState> {
 
 Future<void> updateStoredLanguages(List<BibleStudy> bibleStudies,
     BibleStudyUserLanguagesHandler bibleStudyUserLanguagesHandler) async {
-  final List<Languages> allLangsFrombibleStudies =
-      bibleStudies.map((bibleStudy) => bibleStudy.lang).toSet().toList();
+  final activeLanguages = bibleStudyUserLanguagesHandler.getActiveLanguages();
+  final updatedLanguages = {
+    for (final study in bibleStudies)
+      study.lang.name: activeLanguages.contains(study.lang.name),
+  };
 
-  // Get the set of available language names from the database
-  final Set<String> availableLangNames =
-      allLangsFrombibleStudies.map((lang) => lang.name).toSet();
-
-  // Create a new languages map with only available languages
-  final Map<String, dynamic> updatedLanguages = <String, dynamic>{};
-
-  // Add languages that are available in the database
-  for (final langName in availableLangNames) {
-    // Keep the existing active state if the language was already present
-    final bool wasActive =
-        bibleStudyUserLanguagesHandler.languages[langName] ?? false;
-    updatedLanguages[langName] = wasActive || langName == locale;
+  if (updatedLanguages.isNotEmpty && !updatedLanguages.containsValue(true)) {
+    final defaultLanguage = updatedLanguages.containsKey(locale)
+        ? locale
+        : updatedLanguages.keys.first;
+    updatedLanguages[defaultLanguage] = true;
   }
 
-  // Ensure at least one language is active if none are currently active
-  if (updatedLanguages.isNotEmpty &&
-      !updatedLanguages.values.any((isActive) => isActive == true)) {
-    // Activate the first available language or the user's locale if available
-    final String firstLang = updatedLanguages.keys.first;
-    updatedLanguages[firstLang] = true;
-  }
-
-  // Update the handler with only available languages
   await bibleStudyUserLanguagesHandler.saveAllLanguages(updatedLanguages);
 }
 
