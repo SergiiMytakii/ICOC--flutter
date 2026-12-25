@@ -344,32 +344,37 @@ class _InsightFeedItemState extends State<InsightFeedItem> {
     ),
   );
 
-  Widget _videoHeader(BuildContext context) => Stack(
-        children: [
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0xF40B1428),
-                      Color(0xE50B1428),
-                      Color(0x000B1428)
-                    ],
-                    stops: [0, .46, 1],
-                  ),
+  Widget _videoHeader(BuildContext context) {
+    const navy = Color(0xFF0B1428);
+    // Keep YouTube's transient title behind the entire byline, even at large text sizes.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ColoredBox(
+          color: navy,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: _buildHeader(context, overVideo: true),
+          ),
+        ),
+        const IgnorePointer(
+          child: SizedBox(
+            height: 40,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [navy, Color(0x000B1428)],
                 ),
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 40),
-            child: _buildHeader(context, overVideo: true),
-          ),
-        ],
-      );
+        ),
+      ],
+    );
+  }
 
   Widget _buildImageCarousel(BuildContext context) {
     final List<String> mediaUrls = widget.post.mediaUrls;
