@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
@@ -17,6 +18,7 @@ class InsightInlineYoutubePlayer extends StatefulWidget {
     required this.isActive,
     required this.shouldPrepare,
     required this.onTap,
+    required this.byline,
   });
 
   final String videoId;
@@ -25,6 +27,7 @@ class InsightInlineYoutubePlayer extends StatefulWidget {
   final bool isActive;
   final bool shouldPrepare;
   final VoidCallback onTap;
+  final Widget byline;
 
   @override
   State<InsightInlineYoutubePlayer> createState() =>
@@ -103,95 +106,80 @@ class _InsightInlineYoutubePlayerState
                   thumbnail: const SizedBox.shrink(),
                 ),
               ),
-            // AnimatedOpacity(
-            //   opacity: _isVideoVisible ? 0 : 1,
-            //   duration: const Duration(milliseconds: 220),
-            //   curve: Curves.easeOutCubic,
-            //   child: IgnorePointer(
-            //     child: DecoratedBox(
-            //       decoration: BoxDecoration(
-            //         gradient: LinearGradient(
-            //           begin: Alignment.topCenter,
-            //           end: Alignment.bottomCenter,
-            //           colors: [
-            //             Colors.transparent,
-            //             Colors.black.withValues(alpha: 0.08),
-            //             Colors.black.withValues(alpha: 0.26),
-            //           ],
-            //         ),
-            //       ),
-            //     ),
-            //   ),
-            // ),
             if (_isInitializing && !_isVideoVisible)
               const Center(
-                child: SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: CircularProgressIndicator.adaptive(strokeWidth: 2.4),
+                child: CircleAvatar(
+                  backgroundColor: _backdrop,
+                  radius: 24,
+                  child: SizedBox.square(
+                    dimension: 24,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2.4, color: Colors.white),
+                  ),
                 ),
               ),
-            Positioned(
-              left: 12,
-              bottom: 12,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  child: Text(
-                    _statusLabel(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+            Positioned.fill(
+              child: InsightPlayerOverlay(
+                byline: widget.byline,
+                controls: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _backdrop,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 7),
+                          child: Text(_statusLabel(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600)),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    if ((_iosController != null ||
+                            _androidController != null) &&
+                        widget.isActive &&
+                        !_hasLoadError)
+                      Material(
+                        color: _backdrop,
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip:
+                              (_isMuted ? 'insights_unmute' : 'insights_mute')
+                                  .tr(),
+                          color: Colors.white,
+                          onPressed: _toggleMute,
+                          icon: Icon(_isMuted
+                              ? Icons.volume_off_rounded
+                              : Icons.volume_up_rounded),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
-            if ((_iosController != null || _androidController != null) &&
-                widget.isActive &&
-                !_hasLoadError)
-              Positioned(
-                right: 12,
-                bottom: 12,
-                child: Material(
-                  color: Colors.black.withValues(alpha: 0.55),
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: _toggleMute,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Icon(
-                        _isMuted
-                            ? Icons.volume_off_rounded
-                            : Icons.volume_up_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
     );
   }
 
+  static const _backdrop = Color(0xD90B1428);
+
   String _statusLabel() {
     if (Platform.isAndroid) {
-      if (_isPlaying) {
-        return 'Playing';
-      }
-      return widget.isActive ? 'Tap to play' : 'Ready';
+      if (_isPlaying) return 'insights_playing'.tr();
+      return (widget.isActive ? 'insights_play' : 'insights_ready').tr();
     }
-    return widget.isActive ? 'Playing' : 'Tap to expand';
+    return (widget.isActive ? 'insights_playing' : 'Open').tr();
   }
 
   Widget _buildThumbnail(BuildContext context) {
@@ -620,4 +608,49 @@ class _InsightInlineYoutubePlayerState
       ),
     );
   }
+}
+
+/// Keep the author's actions and the player's controls in separate hit areas.
+class InsightPlayerOverlay extends StatelessWidget {
+  const InsightPlayerOverlay(
+      {super.key, required this.byline, required this.controls});
+
+  final Widget byline;
+  final Widget controls;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, size) {
+          // Only reserve room for YouTube's bottom chrome when space permits.
+          final bottom = (size.maxHeight - 200).clamp(0.0, 60.0);
+          return Padding(
+            padding: EdgeInsets.only(bottom: bottom),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(width: size.maxWidth, child: byline),
+                    ),
+                  ),
+                ),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: size.maxHeight / 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: size.maxWidth,
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: controls),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
 }

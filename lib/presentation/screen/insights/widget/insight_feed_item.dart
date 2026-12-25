@@ -1,9 +1,12 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:icoc/core/helpers/youtube_thumbnail_helper.dart';
 import 'package:icoc/domain/model/insights/post.dart';
 import 'package:icoc/domain/model/insights/post_type.dart';
 import 'package:icoc/presentation/screen/insights/widget/insight_actions_row.dart';
 import 'package:icoc/presentation/screen/insights/widget/insight_inline_youtube_player.dart';
+
+const _mediaBackdrop = Color(0xD90B1428);
 
 class InsightFeedItem extends StatefulWidget {
   const InsightFeedItem({
@@ -71,95 +74,88 @@ class _InsightFeedItemState extends State<InsightFeedItem> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color dividerColor = theme.dividerColor.withValues(alpha: 0.18);
-
-    final Widget content = Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(
-          bottom: BorderSide(color: dividerColor),
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(context),
-          const SizedBox(height: 10),
-          _buildMedia(context),
-          const SizedBox(height: 4),
-          InsightActionsRow(
-            isLiked: widget.isLiked,
-            isBusy: widget.isBusy,
-            onLike: widget.onLike,
-            onComment: widget.onComment,
-            onShare: widget.onShare,
-            showCommentButton: widget.post.allowComments,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildCounts(context),
-                if ((widget.post.title ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    widget.post.title!,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-                if ((widget.post.content ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  _buildCaption(context),
-                ],
-                if (widget.showCommentPreview &&
-                    widget.post.allowComments &&
-                    widget.post.commentsCount > 0) ...[
-                  const SizedBox(height: 6),
-                  InkWell(
-                    onTap: widget.onComment,
-                    child: Text(
-                      'View all ${widget.post.commentsCount} comments',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 6),
-                Text(
-                  _formatDate(widget.post.createdAt),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (widget.post.type != PostType.text) {
-      return content;
-    }
-
+    final post = widget.post;
+    final title = post.title?.trim() ?? '';
+    final content = post.content?.trim() ?? '';
+    final isText = post.type == PostType.text;
     return Material(
-      color: Colors.transparent,
+      color: theme.colorScheme.surface,
       child: InkWell(
-        onTap: widget.onOpenDetails,
-        child: content,
+        onTap: isText && !widget.expandCaption ? widget.onOpenDetails : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (post.type != PostType.video) ...[
+              const SizedBox(height: 10),
+              _buildHeader(context),
+              const SizedBox(height: 10),
+            ],
+            _buildMedia(context),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: InsightActionsRow(
+                isLiked: widget.isLiked,
+                isBusy: widget.isBusy,
+                onLike: widget.onLike,
+                onComment: widget.onComment,
+                onShare: widget.onShare,
+                likes: post.likes,
+                shares: post.shares,
+                comments: widget.showCommentPreview ? post.commentsCount : 0,
+                showCommentButton: post.allowComments,
+              ),
+            ),
+            if (title.isNotEmpty || content.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (title.isNotEmpty)
+                      Text(title,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 17,
+                            height: 1.3,
+                          )),
+                    if (title.isNotEmpty && content.isNotEmpty)
+                      const SizedBox(height: 6),
+                    if (content.isNotEmpty)
+                      Text(content,
+                          maxLines: widget.expandCaption ? null : 4,
+                          overflow: widget.expandCaption
+                              ? TextOverflow.visible
+                              : TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyLarge
+                              ?.copyWith(height: 1.45)),
+                  ],
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Text(_formatDate(post.createdAt),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, {bool overVideo = false}) {
     final ThemeData theme = Theme.of(context);
     final String avatarUrl = widget.post.author.avatarUrl.trim();
+    final authorName = Text(
+      widget.post.author.name,
+      maxLines: overVideo ? 1 : null,
+      overflow: overVideo ? TextOverflow.ellipsis : null,
+      style: theme.textTheme.titleSmall?.copyWith(
+        color: overVideo ? Colors.white : null,
+        fontWeight: FontWeight.w700,
+      ),
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -167,7 +163,9 @@ class _InsightFeedItemState extends State<InsightFeedItem> {
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.12),
+            backgroundColor: overVideo
+                ? const Color(0xFF25334C)
+                : theme.colorScheme.surfaceContainerHighest,
             backgroundImage:
                 avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
             child: avatarUrl.isEmpty
@@ -175,7 +173,8 @@ class _InsightFeedItemState extends State<InsightFeedItem> {
                     widget.post.author.name.isNotEmpty
                         ? widget.post.author.name.characters.first.toUpperCase()
                         : '?',
-                    style: theme.textTheme.titleSmall,
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(color: overVideo ? Colors.white : null),
                   )
                 : null,
           ),
@@ -184,25 +183,33 @@ class _InsightFeedItemState extends State<InsightFeedItem> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  widget.post.author.name,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                if (overVideo)
+                  Tooltip(
+                    message: widget.post.author.name,
+                    triggerMode: TooltipTriggerMode.tap,
+                    excludeFromSemantics: true,
+                    child: authorName,
+                  )
+                else
+                  authorName,
                 Text(
                   widget.post.language.toUpperCase(),
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: overVideo
+                        ? Colors.white
+                        : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
-          IconButton(
-            onPressed: widget.onOpenDetails,
-            icon: const Icon(Icons.more_horiz),
-          ),
+          if (!widget.expandCaption)
+            IconButton(
+              tooltip: 'Open'.tr(),
+              onPressed: widget.onOpenDetails,
+              color: overVideo ? Colors.white : null,
+              icon: const Icon(Icons.more_horiz),
+            ),
         ],
       ),
     );
@@ -237,14 +244,9 @@ class _InsightFeedItemState extends State<InsightFeedItem> {
       fallback: isShorts ? (9 / 16) : (16 / 9),
     );
 
-    if (videoId == null || videoId.isEmpty) {
-      return AspectRatio(
-        aspectRatio: aspectRatio,
-        child: _mediaPlaceholder(context),
-      );
-    }
-
-    if (isShorts && (widget.autoplayVideo || widget.prepareVideo)) {
+    final inline = isShorts && (widget.autoplayVideo || widget.prepareVideo);
+    final hasVideo = videoId != null && videoId.isNotEmpty;
+    if (hasVideo && inline) {
       return InsightInlineYoutubePlayer(
         videoId: videoId,
         aspectRatio: aspectRatio,
@@ -252,46 +254,122 @@ class _InsightFeedItemState extends State<InsightFeedItem> {
         isActive: widget.autoplayVideo,
         shouldPrepare: widget.prepareVideo || widget.autoplayVideo,
         onTap: widget.onPlayVideo,
+        byline: _videoHeader(context),
       );
     }
 
     return GestureDetector(
-      onTap: widget.onPlayVideo,
-      child: AspectRatio(
-        aspectRatio: aspectRatio,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (thumbnailUrl != null)
-              Image.network(
-                thumbnailUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _mediaPlaceholder(context),
-              )
-            else
-              _mediaPlaceholder(context),
-            Container(color: Colors.black.withValues(alpha: 0.12)),
-            const Center(
+      onTap: hasVideo ? widget.onPlayVideo : null,
+      child: Stack(
+        children: [
+          AspectRatio(
+            aspectRatio: aspectRatio,
+            child: hasVideo && thumbnailUrl != null
+                ? Image.network(thumbnailUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _mediaPlaceholder(context))
+                : _mediaPlaceholder(context),
+          ),
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, size) =>
+                  _videoOverlay(context, size, hasVideo),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _videoOverlay(
+      BuildContext context, BoxConstraints size, bool preview) {
+    // Keep a touch target below the byline, or use one row on shallow frames.
+    final textHeight = MediaQuery.textScalerOf(context).scale(36);
+    if (size.maxHeight < 46 + textHeight + kMinInteractiveDimension) {
+      return Stack(
+        alignment: Alignment.center,
+        children: [
+          const Positioned.fill(
+            child: IgnorePointer(child: ColoredBox(color: Color(0xB30B1428))),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: size.maxWidth,
+              child: Row(
+                children: [
+                  if (preview)
+                    IconButton(
+                      tooltip: 'insights_play'.tr(),
+                      onPressed: widget.onPlayVideo,
+                      color: Colors.white,
+                      icon: const Icon(Icons.play_arrow_rounded, size: 32),
+                    ),
+                  Expanded(child: _buildHeader(context, overVideo: true)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return Column(
+      children: [
+        _videoHeader(context),
+        if (preview)
+          const Expanded(
+            child: Center(
+              child: FittedBox(fit: BoxFit.scaleDown, child: _playIcon),
+            ),
+          ),
+      ],
+    );
+  }
+
+  static const _playIcon = Padding(
+    padding: EdgeInsets.only(bottom: 12),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: _mediaBackdrop,
+        shape: BoxShape.circle,
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(18),
+        child: Icon(
+          Icons.play_arrow_rounded,
+          size: 34,
+          color: Colors.white,
+        ),
+      ),
+    ),
+  );
+
+  Widget _videoHeader(BuildContext context) => Stack(
+        children: [
+          const Positioned.fill(
+            child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Color(0xAA000000),
-                  shape: BoxShape.circle,
-                ),
-                child: Padding(
-                  padding: EdgeInsets.all(18),
-                  child: Icon(
-                    Icons.play_arrow_rounded,
-                    size: 34,
-                    color: Colors.white,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xF40B1428),
+                      Color(0xE50B1428),
+                      Color(0x000B1428)
+                    ],
+                    stops: [0, .46, 1],
                   ),
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 40),
+            child: _buildHeader(context, overVideo: true),
+          ),
+        ],
+      );
 
   Widget _buildImageCarousel(BuildContext context) {
     final List<String> mediaUrls = widget.post.mediaUrls;
@@ -330,7 +408,7 @@ class _InsightFeedItemState extends State<InsightFeedItem> {
             right: 12,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.55),
+                color: _mediaBackdrop,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Padding(
@@ -352,64 +430,35 @@ class _InsightFeedItemState extends State<InsightFeedItem> {
             left: 0,
             right: 0,
             bottom: 12,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List<Widget>.generate(
-                mediaUrls.length,
-                (int index) => Container(
-                  width: 7,
-                  height: 7,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  decoration: BoxDecoration(
-                    color: index == _currentMediaIndex
-                        ? Colors.white
-                        : Colors.white.withValues(alpha: 0.4),
-                    shape: BoxShape.circle,
+            child: Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                    color: _mediaBackdrop,
+                    borderRadius: BorderRadius.circular(20)),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 5,
+                    runSpacing: 4,
+                    children: List.generate(mediaUrls.length, (index) {
+                      final active = index == _currentMediaIndex;
+                      return Container(
+                        width: active ? 16 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: active ? Colors.white : Colors.white60,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      );
+                    }),
                   ),
                 ),
               ),
             ),
           ),
       ],
-    );
-  }
-
-  Widget _buildCaption(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return RichText(
-      maxLines: widget.expandCaption ? null : 4,
-      overflow:
-          widget.expandCaption ? TextOverflow.visible : TextOverflow.ellipsis,
-      text: TextSpan(
-        style: theme.textTheme.bodyMedium,
-        children: [
-          TextSpan(
-            text: '${widget.post.author.name} ',
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          TextSpan(text: widget.post.content ?? ''),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCounts(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final List<String> counters = <String>[];
-    if (widget.post.likes > 0) {
-      counters.add('${widget.post.likes} likes');
-    }
-    if (widget.post.shares > 0) {
-      counters.add('${widget.post.shares} shares');
-    }
-    if (counters.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return Text(
-      counters.join('  •  '),
-      style: theme.textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
     );
   }
 
