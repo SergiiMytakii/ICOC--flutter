@@ -33,7 +33,7 @@ if (keystorePropertiesFile.exists()) {
 def keystoreFilePath = keystoreProperties['storeFile']
 def hasKeystore = keystoreFilePath && file(keystoreFilePath).exists()
 android {
-    compileSdkVersion 36
+    compileSdkVersion flutter.compileSdkVersion
     namespace "ru.icoc.app"
 
     sourceSets {
@@ -47,7 +47,7 @@ android {
     defaultConfig {
         applicationId "ru.icoc.app"
         minSdkVersion flutter.minSdkVersion
-        targetSdkVersion 35
+        targetSdkVersion flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         multiDexEnabled true

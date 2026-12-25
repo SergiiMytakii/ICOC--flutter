@@ -1,38 +1,28 @@
 [
-  { "language": "en-US", "text": "Added push notifications for updates and a chords transpose feature in Songs." },
-  { "language": "en",    "text": "Added push notifications for updates and a chords transpose feature in Songs." },
-
-  { "language": "de-DE", "text": "Wir haben Push-Benachrichtigungen für Updates sowie eine neue Akkord-Transponierungsfunktion im Bereich Lieder hinzugefügt." },
-  { "language": "de",    "text": "Wir haben Push-Benachrichtigungen für Updates sowie eine neue Akkord-Transponierungsfunktion im Bereich Lieder hinzugefügt." },
-
-  { "language": "fr-FR", "text": "Nous avons ajouté les notifications push pour recevoir les mises à jour, ainsi qu’une nouvelle fonction de transposition des accords dans la section Chants." },
-  { "language": "fr",    "text": "Nous avons ajouté les notifications push pour recevoir les mises à jour, ainsi qu’une nouvelle fonction de transposition des accords dans la section Chants." },
-
-  { "language": "it-IT", "text": "Abbiamo aggiunto le notifiche push per ricevere gli aggiornamenti e una nuova funzione di trasposizione degli accordi nella sezione Canzoni." },
-  { "language": "it",    "text": "Abbiamo aggiunto le notifiche push per ricevere gli aggiornamenti e una nuova funzione di trasposizione degli accordi nella sezione Canzoni." },
-
-  { "language": "es-ES", "text": "Hemos añadido notificaciones push para las actualizaciones y una nueva función de transposición de acordes en la sección Canciones." },
-  { "language": "es",    "text": "Hemos añadido notificaciones push para las actualizaciones y una nueva función de transposición de acordes en la sección Canciones." },
-
-  { "language": "pl-PL", "text": "Dodaliśmy powiadomienia push o aktualizacjach oraz nową funkcję transpozycji akordów w sekcji Piosenki." },
-  { "language": "pl",    "text": "Dodaliśmy powiadomienia push o aktualizacjach oraz nową funkcję transpozycji akordów w sekcji Piosenki." },
-
-  { "language": "ru-RU", "text": "Мы добавили push‑уведомления об обновлениях и новую функцию транспонирования аккордов в разделе «Песни»." },
-  { "language": "ru",    "text": "Мы добавили push‑уведомления об обновлениях и новую функцию транспонирования аккордов в разделе «Песни»." },
-
-  { "language": "uk-UA", "text": "Додали push‑сповіщення про оновлення та нову функцію транспонування акордів у розділі «Пісні»." },
-  { "language": "uk",    "text": "Додали push‑сповіщення про оновлення та нову функцію транспонування акордів у розділі «Пісні»." },
-
-  { "language": "ro-RO", "text": "Am adăugat notificări push pentru actualizări și o nouă funcție de transpunere a acordurilor în secțiunea Piese." },
-  { "language": "ro",    "text": "Am adăugat notificări push pentru actualizări și o nouă funcție de transpunere a acordurilor în secțiunea Piese." },
-
-  { "language": "no-NO", "text": "Vi har lagt til pushvarsler for oppdateringer og en ny funksjon for transponering av akkorder i seksjonen Sanger." },
-  { "language": "no",    "text": "Vi har lagt til pushvarsler for oppdateringer og en ny funksjon for transponering av akkorder i seksjonen Sanger." },
-
-  { "language": "et",    "text": "Lisatud on push-teated ja akordide transponeerimine Laulude jaotises." },
-  { "language": "lv",    "text": "Pievienotas push paziņojumi par atjauninājumiem un jauna akordu transponēšanas funkcija Dziesmu sadaļā." },
-  { "language": "lt",    "text": "Pridėjome pranešimus (push) apie atnaujinimus ir naują akordų transponavimo funkciją Dainų skiltyje." },
-  { "language": "sv",    "text": "Vi har lagt till pushnotiser för uppdateringar samt en ny funktion för transponering av ackord i avsnittet Sånger." },
-  { "language": "bg",    "text": "Добавихме push известия за актуализации и нова функция за транспониране на акорди в раздела „Песни“." },
-  { "language": "cs-CZ", "text": "Přidali jsme push oznámení pro aktualizace a novou funkci transpozice akordů v sekci Písně." }
+  {"language": "en-US", "text": "We updated the app’s design and added a map with church contact details and a new comics section."},
+  {"language": "en", "text": "We updated the app’s design and added a map with church contact details and a new comics section."},
+  {"language": "de-DE", "text": "Wir haben das Design der App überarbeitet und eine Karte mit Kontaktdaten der Gemeinden sowie einen Bereich für Comics hinzugefügt."},
+  {"language": "de", "text": "Wir haben das Design der App überarbeitet und eine Karte mit Kontaktdaten der Gemeinden sowie einen Bereich für Comics hinzugefügt."},
+  {"language": "fr-FR", "text": "Nous avons repensé le design de l’application et ajouté une carte avec les coordonnées des Églises ainsi qu’une rubrique de bandes dessinées."},
+  {"language": "fr", "text": "Nous avons repensé le design de l’application et ajouté une carte avec les coordonnées des Églises ainsi qu’une rubrique de bandes dessinées."},
+  {"language": "it-IT", "text": "Abbiamo rinnovato il design dell’app e aggiunto una mappa con i contatti delle chiese e una sezione dedicata ai fumetti."},
+  {"language": "it", "text": "Abbiamo rinnovato il design dell’app e aggiunto una mappa con i contatti delle chiese e una sezione dedicata ai fumetti."},
+  {"language": "es-ES", "text": "Renovamos el diseño de la aplicación y añadimos un mapa con los datos de contacto de las iglesias y una sección de cómics."},
+  {"language": "es", "text": "Renovamos el diseño de la aplicación y añadimos un mapa con los datos de contacto de las iglesias y una sección de cómics."},
+  {"language": "pl-PL", "text": "Odświeżyliśmy wygląd aplikacji i dodaliśmy mapę z danymi kontaktowymi kościołów oraz sekcję z komiksami."},
+  {"language": "pl", "text": "Odświeżyliśmy wygląd aplikacji i dodaliśmy mapę z danymi kontaktowymi kościołów oraz sekcję z komiksami."},
+  {"language": "ru-RU", "text": "Обновили дизайн приложения, добавили карту с контактами церквей и раздел с комиксами."},
+  {"language": "ru", "text": "Обновили дизайн приложения, добавили карту с контактами церквей и раздел с комиксами."},
+  {"language": "uk-UA", "text": "Оновили дизайн застосунку, додали карту з контактами церков і розділ із коміксами."},
+  {"language": "uk", "text": "Оновили дизайн застосунку, додали карту з контактами церков і розділ із коміксами."},
+  {"language": "ro-RO", "text": "Am actualizat designul aplicației și am adăugat o hartă cu datele de contact ale bisericilor și o secțiune de benzi desenate."},
+  {"language": "ro", "text": "Am actualizat designul aplicației și am adăugat o hartă cu datele de contact ale bisericilor și o secțiune de benzi desenate."},
+  {"language": "no-NO", "text": "Vi har oppdatert appens design og lagt til et kart med kontaktinformasjon til menighetene og en egen seksjon for tegneserier."},
+  {"language": "no", "text": "Vi har oppdatert appens design og lagt til et kart med kontaktinformasjon til menighetene og en egen seksjon for tegneserier."},
+  {"language": "et", "text": "Uuendasime rakenduse kujundust ning lisasime koguduste kontaktandmetega kaardi ja koomiksite jaotise."},
+  {"language": "lv", "text": "Atjauninājām lietotnes dizainu, pievienojām karti ar draudžu kontaktinformāciju un komiksu sadaļu."},
+  {"language": "lt", "text": "Atnaujinome programėlės dizainą, pridėjome žemėlapį su bažnyčių kontaktiniais duomenimis ir komiksų skiltį."},
+  {"language": "sv", "text": "Vi har uppdaterat appens design och lagt till en karta med kontaktuppgifter till församlingarna och en avdelning för serier."},
+  {"language": "bg", "text": "Обновихме дизайна на приложението и добавихме карта с контактите на църквите и раздел с комикси."},
+  {"language": "cs-CZ", "text": "Aktualizovali jsme vzhled aplikace a přidali mapu s kontakty na církve a sekci s komiksy."}
 ]
