@@ -23,6 +23,7 @@ const SHARE_APP_SCREEN = 'shareapp';
 const TERMS_OF_USE = 'termsofuse';
 
 const FEEDBACK_SCREEN = 'feedback';
+const COMICS = 'comics';
 const CHURCH_CONTACTS = 'church-contacts';
 const NOTIFICATIONS_SCREEN = 'notifications';
 const INSIGHTS = 'insights';

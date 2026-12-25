@@ -31,6 +31,7 @@ class HomeScreenMenuItems {
         Icons.play_arrow,
         VIDEO,
       ),
+      MenuItem('Comics', ScreenColors.comics, Icons.auto_stories, COMICS),
       MenuItem('Church contacts', ScreenColors.churchContacts, Icons.location_on,
           CHURCH_CONTACTS),
       MenuItem('Feedbacks', ScreenColors.general, Icons.thumb_up_alt,

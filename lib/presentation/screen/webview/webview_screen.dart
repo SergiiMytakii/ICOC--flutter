@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:icoc/core/constants.dart' show churchContactsUrl;
+import 'package:icoc/core/constants.dart' show churchContactsUrl, comicsHost;
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -17,10 +17,12 @@ class WebViewScreen extends StatefulWidget {
 class _WebViewScreenState extends State<WebViewScreen> {
   late final WebViewController _controller;
   bool _loading = true;
+  Color? _pageColor;
 
   @override
   void initState() {
     super.initState();
+    final uri = Uri.parse(widget.url);
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0x00000000))
@@ -32,18 +34,50 @@ class _WebViewScreenState extends State<WebViewScreen> {
         onPageFinished: (url) async {
           if (!mounted) return;
           setState(() => _loading = false);
+          // The app bar already accounts for the status bar above these pages.
           if (url == churchContactsUrl) {
-            // The app bar already accounts for the status bar above the map.
             await _controller.runJavaScript('''
               {
                 const header = document.querySelector('.app > header.header');
                 if (header) header.style.paddingTop = getComputedStyle(header).paddingBottom;
               }
             ''');
+          } else if (uri.host == comicsHost &&
+              Uri.tryParse(url)?.host == comicsHost) {
+            await _controller.runJavaScript('''
+              {
+                const header = document.querySelector('body > header.masthead');
+                if (header) header.style.paddingBlockStart = '0px';
+                const theme = document.querySelector('meta[name="theme-color"]');
+                if (theme && !window.icocThemeObserver) {
+                  const sync = () => window.ComicsTheme.postMessage(theme.content);
+                  window.icocThemeObserver = new MutationObserver(sync);
+                  window.icocThemeObserver.observe(theme, {attributeFilter: ['content']});
+                  sync();
+                }
+              }
+            ''');
           }
         },
-      ))
-      ..loadRequest(Uri.parse(widget.url));
+      ));
+    _loadPage(uri);
+  }
+
+  Future<void> _loadPage(Uri uri) async {
+    if (uri.host == comicsHost) {
+      await _controller.addJavaScriptChannel(
+        'ComicsTheme',
+        onMessageReceived: _updatePageColor,
+      );
+    }
+    if (mounted) await _controller.loadRequest(uri);
+  }
+
+  void _updatePageColor(JavaScriptMessage message) {
+    final hex = message.message;
+    if (!mounted || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex)) return;
+    final color = Color(0xFF000000 | int.parse(hex.substring(1), radix: 16));
+    if (color != _pageColor) setState(() => _pageColor = color);
   }
 
   Future<NavigationDecision> _handleNavigation(NavigationRequest request) async {
@@ -72,8 +106,16 @@ class _WebViewScreenState extends State<WebViewScreen> {
     final uri = Uri.tryParse(widget.url);
     final title = widget.titleKey?.tr(context: context) ??
         (uri?.host.isNotEmpty == true ? uri!.host : 'Open Link'.tr());
+    final background = _pageColor;
     return Scaffold(
+      backgroundColor: background,
       appBar: AppBar(
+        backgroundColor: background,
+        foregroundColor: background == null
+            ? null
+            : ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+                ? Colors.white
+                : Colors.black,
         title: Text(title),
         titleSpacing: widget.url == churchContactsUrl ? 4 : null,
         centerTitle: true,

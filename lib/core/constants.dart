@@ -13,6 +13,7 @@ class ScreenColors {
   static const churchContacts = Color(0xfff56b0a);
   static const songBook = Color(0xffff595e);
   static const video = Color(0xffffca3a);
+  static const comics = Color(0xffc72d79);
   static const bibleStudy = Color(0xff8ac926);
   static const QandA = Color(0xff1982c4);
 }
@@ -32,6 +33,7 @@ const YOUTUBE_API_KEY = 'AIzaSyA-Hp3iqUoRZKhVwZ3lqFOOwntlkOaZg5I';
 const String YOUTUBE_TERMS_OF_SERVISES = 'https://www.youtube.com/t/terms';
 const String YOUTUBE_PRIVACY_POLICIES = 'https://policies.google.com/privacy';
 const String ICOC_WEB_PAGE = 'https://icoc.netlify.app';
+const comicsHost = 'lumencomics.art';
 const churchContactsUrl =
     'https://icoc-maps-demo.vasiliysergeevich94.chatgpt.site/';
 
