@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:icoc/core/constants.dart' show churchContactsUrl, comicsHost;
@@ -8,7 +10,9 @@ import 'package:url_launcher/url_launcher.dart';
 class WebViewScreen extends StatefulWidget {
   final String url;
   final String? titleKey;
-  const WebViewScreen({super.key, required this.url, this.titleKey});
+  final String? initialLanguage;
+  const WebViewScreen(
+      {super.key, required this.url, this.titleKey, this.initialLanguage});
 
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
@@ -17,12 +21,17 @@ class WebViewScreen extends StatefulWidget {
 class _WebViewScreenState extends State<WebViewScreen> {
   late final WebViewController _controller;
   bool _loading = true;
+  late bool _preparingMap;
   Color? _pageColor;
 
   @override
   void initState() {
     super.initState();
     final uri = Uri.parse(widget.url);
+    final mapOrigin = Uri.parse(churchContactsUrl).origin;
+    final isMap =
+        uri.isScheme('https') && uri.host.isNotEmpty && uri.origin == mapOrigin;
+    _preparingMap = isMap && widget.initialLanguage != null;
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0x00000000))
@@ -31,19 +40,27 @@ class _WebViewScreenState extends State<WebViewScreen> {
         onPageStarted: (_) {
           if (mounted) setState(() => _loading = true);
         },
+        onWebResourceError: (error) {
+          if (mounted && error.isForMainFrame == true) _finishLoading();
+        },
         onPageFinished: (url) async {
           if (!mounted) return;
-          setState(() => _loading = false);
-          // The app bar already accounts for the status bar above these pages.
-          if (url == churchContactsUrl) {
-            await _controller.runJavaScript('''
-              {
-                const header = document.querySelector('.app > header.header');
-                if (header) header.style.paddingTop = getComputedStyle(header).paddingBottom;
-              }
-            ''');
-          } else if (uri.host == comicsHost &&
-              Uri.tryParse(url)?.host == comicsHost) {
+          final page = Uri.tryParse(url);
+          if (isMap &&
+              page?.scheme == 'https' &&
+              page?.host == uri.host &&
+              page?.port == uri.port) {
+            try {
+              await _prepareMap(_preparingMap ? widget.initialLanguage : null);
+            } on PlatformException {
+              // Keep the site's own language picker usable if its script fails.
+            } finally {
+              if (mounted) _finishLoading();
+            }
+            return;
+          }
+          _finishLoading();
+          if (uri.host == comicsHost && Uri.tryParse(url)?.host == comicsHost) {
             await _controller.runJavaScript('''
               {
                 const header = document.querySelector('body > header.masthead');
@@ -63,6 +80,27 @@ class _WebViewScreenState extends State<WebViewScreen> {
     _loadPage(uri);
   }
 
+  void _finishLoading() {
+    setState(() {
+      _loading = false;
+      _preparingMap = false;
+    });
+  }
+
+  // ICOCMAP uses its own saved language. Select an available translation
+  // once per opening, leaving subsequent manual choices to the site.
+  Future<void> _prepareMap(String? language) => _controller.runJavaScript('''
+    (() => {
+      const header = document.querySelector('.app > header.header');
+      if (header) header.style.paddingTop = getComputedStyle(header).paddingBottom;
+      const language = ${jsonEncode(language)};
+      if (!language) return;
+      const options = document.querySelectorAll('#languageDialog .globe-options button[data-code]');
+      const option = Array.from(options).find(button => button.dataset.code === language);
+      if (option) option.click();
+    })();
+  ''');
+
   Future<void> _loadPage(Uri uri) async {
     if (uri.host == comicsHost) {
       await _controller.addJavaScriptChannel(
@@ -70,7 +108,11 @@ class _WebViewScreenState extends State<WebViewScreen> {
         onMessageReceived: _updatePageColor,
       );
     }
-    if (mounted) await _controller.loadRequest(uri);
+    if (!mounted) return;
+    final language = widget.initialLanguage;
+    await _controller.loadRequest(uri, headers: {
+      if (language != null) 'Accept-Language': language,
+    });
   }
 
   void _updatePageColor(JavaScriptMessage message) {
@@ -80,7 +122,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
     if (color != _pageColor) setState(() => _pageColor = color);
   }
 
-  Future<NavigationDecision> _handleNavigation(NavigationRequest request) async {
+  Future<NavigationDecision> _handleNavigation(
+      NavigationRequest request) async {
     final uri = Uri.tryParse(request.url);
     if (uri == null || (uri.scheme != 'tel' && uri.scheme != 'mailto')) {
       return NavigationDecision.navigate;
@@ -113,7 +156,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
         backgroundColor: background,
         foregroundColor: background == null
             ? null
-            : ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+            : ThemeData.estimateBrightnessForColor(background) ==
+                    Brightness.dark
                 ? Colors.white
                 : Colors.black,
         title: Text(title),
@@ -134,8 +178,11 @@ class _WebViewScreenState extends State<WebViewScreen> {
       body: Stack(
         children: [
           WebViewWidget(controller: _controller),
-          if (_loading)
-            const LinearProgressIndicator(minHeight: 2),
+          if (_preparingMap)
+            Positioned.fill(
+                child: ColoredBox(
+                    color: Theme.of(context).scaffoldBackgroundColor)),
+          if (_loading) const LinearProgressIndicator(minHeight: 2),
         ],
       ),
     );

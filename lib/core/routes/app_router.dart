@@ -181,8 +181,10 @@ final GoRouter router = GoRouter(
             path: COMICS,
             builder: (BuildContext context, GoRouterState state) {
               final language = Localizations.localeOf(context).languageCode;
+              final menu = context.read<HomeMenuCubit>().state;
               return WebViewScreen(
-                url: context.read<HomeMenuCubit>().state.comicsUrl(language),
+                url: menu.comicsUrl(language),
+                initialLanguage: menu.comicsLanguageFor(language),
                 titleKey: 'Comics',
               );
             },
@@ -193,6 +195,7 @@ final GoRouter router = GoRouter(
             builder: (BuildContext context, GoRouterState state) =>
                 WebViewScreen(
               url: context.read<HomeMenuCubit>().state.contactsUrl,
+              initialLanguage: Localizations.localeOf(context).languageCode,
               titleKey: 'Church contacts',
             ),
           ),

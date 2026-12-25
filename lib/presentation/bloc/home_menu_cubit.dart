@@ -18,8 +18,13 @@ class HomeMenuSettings {
   final String comicsTemplate;
   final String comicsLanguage;
 
-  String comicsUrl(String appLanguage) => comicsTemplate.replaceAll(
-      '{lang}', comicsLanguage == 'auto' ? appLanguage : comicsLanguage);
+  String comicsLanguageFor(String appLanguage) =>
+      comicsLanguage == 'auto' || !comicsTemplate.contains('{lang}')
+          ? appLanguage
+          : comicsLanguage;
+
+  String comicsUrl(String appLanguage) =>
+      comicsTemplate.replaceAll('{lang}', comicsLanguageFor(appLanguage));
 
   factory HomeMenuSettings.fromDocument(Map<String, dynamic>? data) {
     final comics = data?['comics'];

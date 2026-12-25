@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:icoc/core/constants.dart' show churchContactsUrl;
 import 'package:icoc/core/routes/app_router.dart';
 import 'package:icoc/presentation/bloc/home_menu_cubit.dart';
 import 'package:icoc/presentation/screen/webview/webview_screen.dart';
@@ -48,6 +49,11 @@ void main() {
           match.buildState(router.configuration, matches)) as WebViewScreen;
     }
 
+    documents.add(null);
+    expect(open('/church-contacts').url, churchContactsUrl);
+    expect(open('/church-contacts').initialLanguage, 'ru');
+    expect(open('/comics').initialLanguage, 'ru');
+
     documents.add({
       'comics': {
         'url': 'https://example.org/books?locale={lang}',
@@ -56,14 +62,30 @@ void main() {
       'churchContacts': {'url': 'https://example.org/map#locations'},
     });
     expect(open('/comics').url, 'https://example.org/books?locale=en');
+    expect(open('/comics').initialLanguage, 'en');
+    expect(open('/church-contacts').initialLanguage, 'ru');
     expect(open('/church-contacts').url, 'https://example.org/map#locations');
+
     documents.add({
       'comics': {'url': 'https://example.org/{lang}'}
     });
     expect(open('/comics').url, 'https://example.org/ru');
+
     documents.add({
-      'comics': {'url': 'https://example.org/catalog'}
+      'comics': {'url': 'https://example.org/catalog', 'language': 'en'}
     });
     expect(open('/comics').url, 'https://example.org/catalog');
+    expect(open('/comics').initialLanguage, 'ru');
+
+    documents.add(null);
+    await tester.pumpWidget(BlocProvider.value(
+        value: menu,
+        child: Localizations(
+            locale: const Locale('uk'),
+            delegates: [DefaultWidgetsLocalizations.delegate],
+            child: const SizedBox())));
+    expect(open('/church-contacts').initialLanguage, 'uk');
+    expect(open('/comics').initialLanguage, 'uk');
+    expect(open('/comics').url, 'https://lumencomics.art/#library/uk');
   });
 }
