@@ -34,8 +34,9 @@ class _BackgroundHomeScreenState extends State<BackgroundHomeScreen>
       end: -pi * 2,
     ).animate(_controller);
 
-    DateTime lastCometLaunchTime =
-        DateTime.now().subtract(const Duration(seconds: 3));
+    DateTime lastCometLaunchTime = DateTime.now().subtract(
+      const Duration(seconds: 3),
+    );
     _controller.addListener(() {
       // randonly launch comets
       final i = (_controller.value * 1000).toInt() % 3;
@@ -105,21 +106,34 @@ class _BackgroundHomeScreenState extends State<BackgroundHomeScreen>
             ),
           ),
         ),
-        Container(
-          width: screenSize.width,
-          height: screenSize.height,
-          color: Colors.black.withValues(alpha: 0.1),
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [
+                  Color(0xDA1C1D48),
+                  Color(0xE0080F22),
+                  Color(0xCE393268),
+                ],
+                stops: [0, 0.45, 1],
+              ),
+            ),
+          ),
         ),
         ValueListenableBuilder(
-            valueListenable: launchComet,
-            builder: (context, cometIndex, __) {
-              launchedComets.add(comets[cometIndex]
-                  .copyWith(key: ValueKey(Random().nextInt(1000000))));
-              if (launchedComets.length > 3) launchedComets.removeAt(0);
-              return Stack(
-                children: launchedComets,
-              );
-            }),
+          valueListenable: launchComet,
+          builder: (context, cometIndex, __) {
+            launchedComets.add(
+              comets[cometIndex].copyWith(
+                key: ValueKey(Random().nextInt(1000000)),
+              ),
+            );
+            if (launchedComets.length > 3) launchedComets.removeAt(0);
+            return Stack(children: launchedComets);
+          },
+        ),
       ],
     );
   }

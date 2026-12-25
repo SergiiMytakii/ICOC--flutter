@@ -10,37 +10,41 @@ import 'package:icoc/presentation/bloc/songs_bloc/songs_bloc.dart';
 import 'package:icoc/presentation/screen/home/widget/menu_items.dart';
 
 class MenuItemCard extends StatelessWidget {
-  MenuItemCard(this.item, {super.key});
+  const MenuItemCard(this.item, {required this.selected, super.key});
+
   final MenuItem item;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      // width: MediaQuery.of(context).size.width * 0.9,
+    final width = MediaQuery.sizeOf(context).width;
+    final color = selected ? Colors.white : const Color(0xCCFFFFFF);
+    return Semantics(
+      selected: selected,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.only(left: width * 0.13, right: width * 0.04),
         child: Row(
           children: [
-            _MenuItemIcon(item: item),
-            const SizedBox(
-              width: 7,
+            Container(
+              width: 4,
+              height: 46,
+              decoration: BoxDecoration(
+                color: selected ? const Color(0xFFFFAC59) : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
+            const SizedBox(width: 12),
+            _MenuItemIcon(item: item, color: color),
+            const SizedBox(width: 12),
             Expanded(
               child: AutoSizeText(
                 item.title.tr(context: context),
                 maxLines: 3,
                 style: TextStyle(
-                  fontSize: 35,
-                  color: item.color,
-                  fontWeight: FontWeight.bold,
-                  shadows: [
-                    const BoxShadow(
-                      color: Colors.white,
-                      offset: Offset(-2, 1),
-                      blurRadius: 1.5,
-                      spreadRadius: 2,
-                    ),
-                  ],
+                  fontSize: 30,
+                  height: 1.16,
+                  color: color,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
             ),
@@ -52,25 +56,24 @@ class MenuItemCard extends StatelessWidget {
 }
 
 class _MenuItemIcon extends StatelessWidget {
-  const _MenuItemIcon({required this.item});
+  const _MenuItemIcon({required this.item, required this.color});
 
   final MenuItem item;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final Widget icon = Icon(
-      item.icon,
-      size: 55,
-      color: item.color,
-      shadows: [
-        const BoxShadow(
-          color: Colors.white,
-          offset: Offset(-2.5, 2.5),
-          blurRadius: 2,
-          spreadRadius: 2,
-        ),
-      ],
-    );
+    final icon = Icon(item.icon, size: 40, color: color);
+
+    Widget withBadge(BuildContext context, int unreadCount) {
+      return Badge(
+        isLabelVisible: unreadCount > 0,
+        backgroundColor: const Color(0xFFCF374F),
+        textColor: Colors.white,
+        label: Text(unreadCount > 9 ? '9+' : '$unreadCount'),
+        child: icon,
+      );
+    }
 
     if (item.routeName == SONGBOOK) {
       return BlocSelector<SongsBloc, SongsState, int>(
@@ -78,20 +81,7 @@ class _MenuItemIcon extends StatelessWidget {
           success: (songs, unreadCount, newSongIds) => unreadCount,
           orElse: () => 0,
         ),
-        builder: (BuildContext context, int unreadCount) {
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              icon,
-              if (unreadCount > 0)
-                Positioned(
-                  top: -6,
-                  right: -10,
-                  child: _UnreadBadge(count: unreadCount),
-                ),
-            ],
-          );
-        },
+        builder: withBadge,
       );
     }
 
@@ -102,20 +92,7 @@ class _MenuItemIcon extends StatelessWidget {
               unreadCount,
           orElse: () => 0,
         ),
-        builder: (BuildContext context, int unreadCount) {
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              icon,
-              if (unreadCount > 0)
-                Positioned(
-                  top: -6,
-                  right: -10,
-                  child: _UnreadBadge(count: unreadCount),
-                ),
-            ],
-          );
-        },
+        builder: withBadge,
       );
     }
 
@@ -137,55 +114,7 @@ class _MenuItemIcon extends StatelessWidget {
             unreadCount,
         orElse: () => 0,
       ),
-      builder: (BuildContext context, int unreadCount) {
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            icon,
-            if (unreadCount > 0)
-              Positioned(
-                top: -6,
-                right: -10,
-                child: _UnreadBadge(count: unreadCount),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _UnreadBadge extends StatelessWidget {
-  const _UnreadBadge({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final String label = count > 9 ? '9+' : count.toString();
-    return Container(
-      constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: Colors.redAccent,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white, width: 2),
-      ),
-      child: Center(
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ) ??
-              const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-              ),
-        ),
-      ),
+      builder: withBadge,
     );
   }
 }

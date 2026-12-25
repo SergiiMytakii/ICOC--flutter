@@ -10,10 +10,8 @@ const List<Color> dividerColors = [
 
 class ScreenColors {
   static const general = Color(0xff6a4c93);
-  static const churchContacts = Color(0xfff56b0a);
   static const songBook = Color(0xffff595e);
   static const video = Color(0xffffca3a);
-  static const comics = Color(0xffc72d79);
   static const bibleStudy = Color(0xff8ac926);
   static const QandA = Color(0xff1982c4);
 }

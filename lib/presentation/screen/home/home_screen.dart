@@ -30,8 +30,8 @@ class _HomeScreenState extends State<HomeScreen>
       CarouselSliderController();
   late AnimationController _menuAnimationController;
 
-  List<MenuItem> items = HomeScreenMenuItems.items();
-  MenuItem currentItem = HomeScreenMenuItems.items().first;
+  final items = HomeScreenMenuItems.items();
+  final selectedIndex = ValueNotifier<int>(0);
   final isDrawerOpenNotifier = ValueNotifier<bool>(false);
   final angleNotifier = ValueNotifier<double>(0);
 
@@ -50,61 +50,73 @@ class _HomeScreenState extends State<HomeScreen>
     });
 
     _menuAnimationController = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 1000));
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
 
     super.initState();
   }
 
   @override
   void dispose() {
-    super.dispose();
     _menuAnimationController.dispose();
+    selectedIndex.dispose();
+    angleNotifier.dispose();
+    isDrawerOpenNotifier.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      bottom: Platform.isAndroid == true,
-      child: Scaffold(
-        body: buildBody(context),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: SafeArea(
+        top: false,
+        bottom: Platform.isAndroid == true,
+        child: Scaffold(
+          body: LayoutBuilder(
+            builder: (context, constraints) => buildBody(constraints.biggest),
+          ),
+        ),
       ),
     );
   }
 
-  Widget buildBody(BuildContext context) {
-    final screenSize = MediaQuery.of(context).size;
+  Widget buildBody(Size screenSize) {
+    final diameter = screenSize.height * 0.78;
 
     return Stack(
       children: [
         BackgroundHomeScreen(),
         Positioned(
-          top: 70,
-          left: 16,
+          top: MediaQuery.paddingOf(context).top,
+          left: screenSize.width * 0.06 - 8,
           child: _buildMenuButton(screenSize),
         ),
         Positioned(
-          left: screenSize.height * 0.06,
-          top: screenSize.height * 0.1,
+          left: screenSize.width * 0.1,
+          top: (screenSize.height - diameter) / 2,
+          width: diameter,
+          height: diameter,
           child: GlobeImage(angleNotifier: angleNotifier),
         ),
         Positioned(
-          left: screenSize.height * 0.09,
-          width: screenSize.width,
-          top: screenSize.height * 0.18,
-          child: _buildCaruselSlider(context, screenSize),
+          left: 0,
+          right: 0,
+          top: screenSize.height * 0.19,
+          child: _buildCarousel(screenSize),
         ),
         ValueListenableBuilder<bool>(
           valueListenable: isDrawerOpenNotifier,
           builder: (context, isDrawerOpen, _) =>
-              isDrawerOpen ? _buildMenu(screenSize) : const SizedBox(),
+              isDrawerOpen ? _buildMenu() : const SizedBox(),
         ),
         Positioned(bottom: 16, left: 16, child: NotificationIcon()),
       ],
     );
   }
 
-  Stack _buildMenu(Size screenSize) {
+  Stack _buildMenu() {
     return Stack(
       children: [
         const DimmedBackground(),
@@ -113,52 +125,59 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Builder _buildMenuButton(Size screenSize) {
-    return Builder(builder: (BuildContext scaffoldContext) {
-      return GestureDetector(
-          child: ValueListenableBuilder<bool>(
-            valueListenable: isDrawerOpenNotifier,
-            builder: (context, isDrawerOpen, _) => isDrawerOpen
-                ? const SizedBox.shrink()
-                : Text(
-                    'Menu'.tr(context: context),
-                    style: screenSize.width > 400
-                        ? Theme.of(context).textTheme.titleLarge!.copyWith(
-                            color: Colors.white, fontWeight: FontWeight.bold)
-                        : Theme.of(context).textTheme.titleMedium!.copyWith(
-                            color: Colors.white, fontWeight: FontWeight.bold),
-                  ),
-          ),
-          onTap: () => toggleDrawer());
-    });
+  Widget _buildMenuButton(Size screenSize) {
+    final textTheme = Theme.of(context).textTheme;
+    final style =
+        screenSize.width > 400 ? textTheme.titleLarge : textTheme.titleMedium;
+    return ValueListenableBuilder<bool>(
+      valueListenable: isDrawerOpenNotifier,
+      builder: (context, isOpen, _) => isOpen
+          ? const SizedBox.shrink()
+          : TextButton(
+              onPressed: toggleDrawer,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStyle: style?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              child: Text('Menu'.tr(context: context)),
+            ),
+    );
   }
 
-  GestureDetector _buildCaruselSlider(BuildContext context, Size screenSize) {
+  GestureDetector _buildCarousel(Size screenSize) {
     return GestureDetector(
-      onTap: () async {
-        context.go('/${currentItem.routeName}');
+      onTap: () {
+        context.go('/${items[selectedIndex.value].routeName}');
       },
       child: CarouselSlider(
         controller: _carouselController,
         options: CarouselOptions(
-          height: screenSize.height * 0.65,
-          enlargeFactor: 0.55,
+          height: screenSize.height * 0.62,
+          enlargeFactor: 0.52,
           autoPlay: true,
           enlargeCenterPage: true,
           autoPlayInterval: const Duration(seconds: 8),
-          viewportFraction: 0.3,
+          viewportFraction: 0.33,
           enlargeStrategy: CenterPageEnlargeStrategy.zoom,
           autoPlayAnimationDuration: const Duration(milliseconds: 2000),
           scrollDirection: Axis.vertical,
           onPageChanged: (index, reason) {
-            currentItem = items[index];
+            selectedIndex.value = index;
             HapticFeedback.mediumImpact();
           },
           onScrolled: (scrollPosition) {
             angleNotifier.value = scrollPosition! - 10000;
           },
         ),
-        items: items.map((item) => MenuItemCard(item)).toList(),
+        items: [
+          for (final (index, item) in items.indexed)
+            ValueListenableBuilder<int>(
+              valueListenable: selectedIndex,
+              builder: (context, selected, _) =>
+                  MenuItemCard(item, selected: selected == index),
+            ),
+        ],
       ),
     );
   }
