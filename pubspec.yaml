@@ -82,6 +82,9 @@ dev_dependencies:
   xml: ^6.6.1
 
 flutter:
+  # The Xcode Crashlytics upload phase uses the script installed by CocoaPods.
+  config:
+    enable-swift-package-manager: false
   generate: true
   uses-material-design: true
 

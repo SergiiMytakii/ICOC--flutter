@@ -373,7 +373,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "run=\"${PODS_ROOT}/FirebaseCrashlytics/run\"\nif [ ! -x \"$run\" ]; then\n  run=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nfi\nexec \"$run\"\n";
+			shellScript = "\"${PODS_ROOT}/FirebaseCrashlytics/run\"\n";
 		};
 		C648DF30F80AB610C8FD4548 /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
