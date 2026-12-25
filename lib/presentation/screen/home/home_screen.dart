@@ -4,7 +4,9 @@ import 'package:carousel_slider_plus/carousel_slider_plus.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:icoc/presentation/bloc/home_menu_cubit.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/notifications_bloc/notifications_bloc.dart';
 import 'package:icoc/core/helpers/in_app_review_helper.dart';
@@ -26,14 +28,29 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
-  final CarouselSliderController _carouselController =
-      CarouselSliderController();
   late AnimationController _menuAnimationController;
 
-  final items = HomeScreenMenuItems.items();
+  List<MenuItem> items = HomeScreenMenuItems.items();
+  (bool, bool) _visibility = (true, true);
   final selectedIndex = ValueNotifier<int>(0);
   final isDrawerOpenNotifier = ValueNotifier<bool>(false);
   final angleNotifier = ValueNotifier<double>(0);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final settings = context.watch<HomeMenuCubit>().state;
+    final visibility = (settings.showComics, settings.showContacts);
+    if (_visibility == visibility) return;
+    _visibility = visibility;
+    final route = items[selectedIndex.value].routeName;
+    items = HomeScreenMenuItems.items(
+      showComics: settings.showComics,
+      showContacts: settings.showContacts,
+    );
+    final index = items.indexWhere((item) => item.routeName == route);
+    selectedIndex.value = index < 0 ? 0 : index;
+  }
 
   void toggleDrawer() async {
     if (isDrawerOpenNotifier.value) {
@@ -151,8 +168,9 @@ class _HomeScreenState extends State<HomeScreen>
         context.go('/${items[selectedIndex.value].routeName}');
       },
       child: CarouselSlider(
-        controller: _carouselController,
+        key: ValueKey(_visibility),
         options: CarouselOptions(
+          initialPage: selectedIndex.value,
           height: screenSize.height * 0.62,
           enlargeFactor: 0.52,
           autoPlay: true,

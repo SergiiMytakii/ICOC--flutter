@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:icoc/presentation/bloc/home_menu_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icoc/core/helpers/app_badge_sync.dart';
@@ -24,6 +26,12 @@ class MyMultiblocProvider extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        BlocProvider<HomeMenuCubit>(
+          create: (_) => HomeMenuCubit(FirebaseFirestore.instance
+              .doc('AppSettings/homeMenu')
+              .snapshots()
+              .map((snapshot) => snapshot.data())),
+        ),
         BlocProvider<SongsBloc>(
           create: (BuildContext context) =>
               getIt<SongsBloc>()..add(const SongsEvent.songsRequested()),

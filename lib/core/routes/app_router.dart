@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:icoc/domain/model/q&a/q&a_model.dart';
-import 'package:icoc/core/constants.dart' show churchContactsUrl, comicsHost;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:icoc/presentation/bloc/home_menu_cubit.dart';
 import 'package:icoc/core/routes/app_routes.dart';
 import 'package:icoc/presentation/screen/bible_study/bible_study_screen.dart';
 import 'package:icoc/presentation/screen/bible_study/one_lesson_screen.dart';
@@ -181,7 +182,7 @@ final GoRouter router = GoRouter(
             builder: (BuildContext context, GoRouterState state) {
               final language = Localizations.localeOf(context).languageCode;
               return WebViewScreen(
-                url: 'https://$comicsHost/#library/$language',
+                url: context.read<HomeMenuCubit>().state.comicsUrl(language),
                 titleKey: 'Comics',
               );
             },
@@ -190,8 +191,8 @@ final GoRouter router = GoRouter(
           GoRoute(
             path: CHURCH_CONTACTS,
             builder: (BuildContext context, GoRouterState state) =>
-                const WebViewScreen(
-              url: churchContactsUrl,
+                WebViewScreen(
+              url: context.read<HomeMenuCubit>().state.contactsUrl,
               titleKey: 'Church contacts',
             ),
           ),

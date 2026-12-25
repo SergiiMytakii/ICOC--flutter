@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,6 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:icoc/core/helpers/in_app_review_helper.dart';
 import 'package:icoc/injection.dart';
+import 'package:icoc/presentation/bloc/home_menu_cubit.dart';
 import 'package:icoc/presentation/bloc/bible_study_bloc/bible_study_bloc.dart';
 import 'package:icoc/presentation/bloc/insights/insights_bloc.dart';
 import 'package:icoc/presentation/bloc/insights/insights_event.dart';
@@ -68,6 +70,11 @@ void main() {
         tester.view.physicalSize = const Size(720, 1600);
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
+        final documents = StreamController<Map<String, dynamic>?>(sync: true);
+        final menu = HomeMenuCubit(documents.stream);
+        addTearDown(documents.close);
+        addTearDown(menu.close);
+        documents.add(null);
         final songs = _Songs();
         final insights = _Insights();
         final study = _Study();
@@ -109,6 +116,7 @@ void main() {
                 locale: context.locale,
                 home: MultiBlocProvider(
                   providers: [
+                    BlocProvider.value(value: menu),
                     BlocProvider<SongsBloc>.value(value: songs),
                     BlocProvider<InsightsBloc>.value(value: insights),
                     BlocProvider<BibleStudyBloc>.value(value: study),
@@ -157,6 +165,39 @@ void main() {
         final bounds = tester.getRect(find.text(contacts));
         expect(bounds.right, lessThanOrEqualTo(360));
         expect(bounds.left, greaterThan(0));
+        // Preserve the selected route even when its index changes.
+        documents.add({
+          'comics': {'visible': false}
+        });
+        await tester.pump();
+        await tester.pump();
+        expect(find.descendant(of: selected, matching: find.text(contacts)),
+            findsOneWidget);
+        expect(find.byIcon(Icons.auto_stories_outlined), findsNothing);
+        // Hiding the selected item must immediately leave a valid selection.
+        documents.add({
+          'comics': {'visible': false},
+          'churchContacts': {'visible': false}
+        });
+        await tester.pump();
+        await tester.pump();
+        expect(find.text(contacts), findsNothing);
+        expect(find.descendant(of: selected, matching: find.text(first)),
+            findsOneWidget);
+        documents.add({
+          'comics': {'visible': true},
+          'churchContacts': {'visible': true}
+        });
+        await tester.pump();
+        await tester.pump();
+        for (var i = 0; i < 2; i++) {
+          await tester.dragFrom(const Offset(180, 400), const Offset(0, 160));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+        }
+        expect(find.descendant(of: selected, matching: find.text(contacts)),
+            findsOneWidget);
+        expect(find.byIcon(Icons.auto_stories_outlined), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       },

@@ -1,4 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:icoc/presentation/bloc/home_menu_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:icoc/core/routes/app_router.dart';
 import 'package:icoc/presentation/screen/home/widget/menu_items.dart';
@@ -18,10 +20,13 @@ void main() {
       );
       expect(matches.error, isNull);
       await tester.pumpWidget(
-        Localizations(
-          locale: Locale(language),
-          delegates: const [DefaultWidgetsLocalizations.delegate],
-          child: const SizedBox(),
+        BlocProvider(
+          create: (_) => HomeMenuCubit(Stream.value(null)),
+          child: Localizations(
+            locale: Locale(language),
+            delegates: const [DefaultWidgetsLocalizations.delegate],
+            child: const SizedBox(),
+          ),
         ),
       );
       final match = matches.last;
