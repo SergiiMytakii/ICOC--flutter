@@ -104,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen>
 
     return Stack(
       children: [
-        BackgroundHomeScreen(),
+        const BackgroundHomeScreen(),
         Positioned(
           top: MediaQuery.paddingOf(context).top,
           left: screenSize.width * 0.06 - 8,
