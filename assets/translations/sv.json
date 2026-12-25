@@ -1,5 +1,6 @@
 { 
   
+    "Church contacts": "Församlingarnas kontaktuppgifter",
     "Feedbacks": "Feedback",
     "Sort articles descending": "Sortera artiklar fallande",
     "Sort articles ascending": "Sortera artiklar stigande",
@@ -169,9 +170,6 @@
   "Language": "Språk",
   "Primary": "Primär",
   "Insights": "Insikter",
-  "Coming soon": "🚧 Kommer snart"
-
-  }
-  
-,
-"notification_choose_topics": "Välj vilka ämnen du vill få aviseringar för"
+  "Coming soon": "🚧 Kommer snart",
+  "notification_choose_topics": "Välj vilka ämnen du vill få aviseringar för"
+}

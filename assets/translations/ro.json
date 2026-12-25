@@ -1,5 +1,6 @@
 { 
   
+   "Church contacts": "Contactele bisericilor",
    "Feedbacks": "Feedbackuri",
     "Sort articles descending": "Sortează articolele descrescător",
     "Sort articles ascending": "Sortează articolele crescător",
@@ -165,10 +166,6 @@
   "Language": "Limba",
   "Primary": "Principal",
   "Insights": "Perspective",
-  "Coming soon": "🚧 În curând"
-
-  
-  }
-  
-,
-"notification_choose_topics": "Alegeți pentru ce subiecte doriți notificări"
+  "Coming soon": "🚧 În curând",
+  "notification_choose_topics": "Alegeți pentru ce subiecte doriți notificări"
+}

@@ -10,6 +10,8 @@ const List<Color> dividerColors = [
 
 class ScreenColors {
   static const general = Color(0xff6a4c93);
+  static const churchContacts = Color(0xff00897b);
+  static const churchContactsOnDark = Color(0xff64ffda);
   static const songBook = Color(0xffff595e);
   static const video = Color(0xffffca3a);
   static const bibleStudy = Color(0xff8ac926);
@@ -31,6 +33,8 @@ const YOUTUBE_API_KEY = 'AIzaSyA-Hp3iqUoRZKhVwZ3lqFOOwntlkOaZg5I';
 const String YOUTUBE_TERMS_OF_SERVISES = 'https://www.youtube.com/t/terms';
 const String YOUTUBE_PRIVACY_POLICIES = 'https://policies.google.com/privacy';
 const String ICOC_WEB_PAGE = 'https://icoc.netlify.app';
+const churchContactsUrl =
+    'https://icoc-maps-demo.vasiliysergeevich94.chatgpt.site/';
 
 class StorageKeys {
   static const String orderByTitle = 'orderByTitle';

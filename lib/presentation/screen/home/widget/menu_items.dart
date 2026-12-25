@@ -31,6 +31,8 @@ class HomeScreenMenuItems {
         Icons.play_arrow,
         VIDEO,
       ),
+      MenuItem('Church contacts', ScreenColors.churchContacts, Icons.location_on,
+          CHURCH_CONTACTS),
       MenuItem('Feedbacks', ScreenColors.general, Icons.thumb_up_alt,
           FEEDBACK_SCREEN),
     ];

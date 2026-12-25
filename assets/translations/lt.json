@@ -1,5 +1,6 @@
 {
   
+    "Church contacts": "Bažnyčių kontaktai",
     "Feedbacks": "Atsiliepimai",
     "Sort articles descending": "Rūšiuoti straipsnius mažėjančia tvarka",
     "Sort articles ascending": "Rūšiuoti straipsnius didėjančia tvarka",
@@ -168,9 +169,6 @@
   "Language": "Kalba",
   "Primary": "Pagrindinė",
   "Insights": "Įžvalgos",
-  "Coming soon": "🚧 Netrukus"
-
-  }
-  
-,
-"notification_choose_topics": "Pasirinkite temas, apie kurias norite gauti pranešimus"
+  "Coming soon": "🚧 Netrukus",
+  "notification_choose_topics": "Pasirinkite temas, apie kurias norite gauti pranešimus"
+}

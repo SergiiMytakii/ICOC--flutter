@@ -1,5 +1,6 @@
 {
   
+      "Church contacts": "Kontaktinfo for menigheter",
       "Feedbacks": "Tilbakemeldinger",
       "Sort articles descending": "Sorter artikler synkende",
       "Sort articles ascending": "Sorter artikler stigende",
@@ -167,9 +168,6 @@
   "Language": "Språk",
   "Primary": "Primær",
   "Insights": "Innsikt",
-  "Coming soon": "🚧 Kommer snart"
-
-  }
-  
-,
-"notification_choose_topics": "Velg hvilke emner du vil motta varsler for"
+  "Coming soon": "🚧 Kommer snart",
+  "notification_choose_topics": "Velg hvilke emner du vil motta varsler for"
+}

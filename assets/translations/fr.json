@@ -1,5 +1,6 @@
 { 
   
+    "Church contacts": "Coordonnées des églises",
     "Feedbacks": "Dire merci !",
     "Sort articles descending": "Trier les articles par ordre décroissant",
     "Sort articles ascending": "Trier les articles par ordre croissant",
@@ -164,9 +165,6 @@
   "Language": "Langue",
   "Primary": "Principale",
   "Insights": "Perspectives",
-  "Coming soon": "🚧 Bientôt disponible"
-
+  "Coming soon": "🚧 Bientôt disponible",
+  "notification_choose_topics": "Choisissez les sujets pour lesquels recevoir des notifications"
 }
-  
-,
-"notification_choose_topics": "Choisissez les sujets pour lesquels recevoir des notifications"

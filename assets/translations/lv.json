@@ -1,4 +1,5 @@
 {
+  "Church contacts": "Draudžu kontakti",
   "Feedbacks": "Paldies!",
     "Sort articles descending": "Kārtot rakstus dilstošā secībā",
     "Sort articles ascending": "Kārtot rakstus augošā secībā",
@@ -167,9 +168,6 @@
   "Language": "Valoda",
   "Primary": "Primārā",
   "Insights": "Atziņas",
-  "Coming soon": "🚧 Drīzumā"
-
-    }
-  
-,
-"notification_choose_topics": "Izvēlieties tēmas, par kurām vēlaties saņemt paziņojumus"
+  "Coming soon": "🚧 Drīzumā",
+  "notification_choose_topics": "Izvēlieties tēmas, par kurām vēlaties saņemt paziņojumus"
+}
