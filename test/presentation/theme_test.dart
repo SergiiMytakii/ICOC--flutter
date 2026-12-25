@@ -29,13 +29,13 @@ void main() {
     (
       myLightTheme,
       const Color(0xFFF8F9FC),
-      const Color(0xFFB84A00),
+      const Color(0xFF1765AD),
       Colors.white
     ),
     (
       myDarkTheme,
       const Color(0xFF0B1428),
-      const Color(0xFFFFAC59),
+      const Color(0xFF83C5FF),
       const Color(0xFF0B1428)
     ),
   ]) {
@@ -60,6 +60,7 @@ void main() {
       expect(materialInside(Scaffold).color, background);
       expect(materialInside(AppBar).color, background);
       expect(materialInside(CustomButton).color, accent);
+      expect(theme.colorScheme.secondary, accent);
       expect(DefaultTextStyle.of(tester.element(find.text('Save'))).style.color,
           ink);
       final press =

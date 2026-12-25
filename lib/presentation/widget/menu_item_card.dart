@@ -8,6 +8,7 @@ import 'package:icoc/presentation/bloc/insights/insights_bloc.dart';
 import 'package:icoc/presentation/bloc/insights/insights_state.dart';
 import 'package:icoc/presentation/bloc/songs_bloc/songs_bloc.dart';
 import 'package:icoc/presentation/screen/home/widget/menu_items.dart';
+import 'package:icoc/theme.dart';
 
 class MenuItemCard extends StatelessWidget {
   const MenuItemCard(this.item, {required this.selected, super.key});
@@ -29,7 +30,9 @@ class MenuItemCard extends StatelessWidget {
               width: 4,
               height: 46,
               decoration: BoxDecoration(
-                color: selected ? const Color(0xFFFFAC59) : Colors.transparent,
+                color: selected
+                    ? myDarkTheme.colorScheme.primary
+                    : Colors.transparent,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

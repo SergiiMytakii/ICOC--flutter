@@ -132,6 +132,13 @@ void main() {
           find.descendant(of: selected, matching: find.text(first)),
           findsOneWidget,
         );
+        final marker = find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).color == const Color(0xFF83C5FF),
+        );
+        expect(find.descendant(of: selected, matching: marker), findsOneWidget);
         await tester.drag(find.text(first), const Offset(0, -160));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));

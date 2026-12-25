@@ -8,7 +8,7 @@ ThemeData _theme(Brightness brightness) {
   const navy = Color(0xFF0B1428);
   final page = dark ? navy : const Color(0xFFF8F9FC);
   final panel = dark ? const Color(0xFF152138) : Colors.white;
-  final accent = dark ? const Color(0xFFFFAC59) : const Color(0xFFB84A00);
+  final accent = dark ? const Color(0xFF83C5FF) : const Color(0xFF1765AD);
   final onAccent = dark ? navy : Colors.white;
   final colors = ColorScheme.fromSeed(
     brightness: brightness,
