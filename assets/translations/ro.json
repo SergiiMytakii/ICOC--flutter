@@ -185,5 +185,11 @@
   "comments_input_hint": "Adaugă un comentariu…",
   "Insights": "Perspective",
   "Coming soon": "🚧 În curând",
+  "feedback_write": "Scrie o recenzie",
+  "notifications_off": "Notificările sunt dezactivate",
+  "notifications_system_path": "Pentru a le activa, deschide setările telefonului → Aplicații → ICOC → Notificări.",
+  "push_permission_reminder_open_settings": "Deschide setările",
+  "notification_unread": "Necitit",
+  "notification_read": "Citit",
   "notification_choose_topics": "Alegeți pentru ce subiecte doriți notificări"
 }

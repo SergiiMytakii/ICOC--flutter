@@ -1,5 +1,3 @@
-import 'package:adaptive_theme/adaptive_theme.dart';
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:icoc/core/constants.dart';
 import 'package:icoc/core/helpers/app_toast.dart';
-import 'package:icoc/presentation/widget/custom_button.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 
 class AboutAppScreen extends StatefulWidget {
   const AboutAppScreen({super.key});
@@ -55,105 +53,6 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
     }
   }
 
-  bool isOpened = false;
-  bool _opacity = true;
-  final dataKey = GlobalKey();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'About this app'.tr(),
-        ),
-        centerTitle: true,
-      ),
-      body: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          children: [
-            const SizedBox(
-              height: 10,
-            ),
-            Text(
-              'ICOC',
-              style: Theme.of(context).textTheme.headlineSmall!.copyWith(
-                  color: ScreenColors.general, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(
-              height: 10,
-            ),
-            Text(
-              'Church of Christ'.tr(),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-
-            const SizedBox(
-              height: 10,
-            ),
-            Text(
-              'Created by:'.tr(),
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyLarge!
-                  .copyWith(fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(
-              height: 10,
-            ),
-            Text(
-              'Sergii Mytakii'.tr(),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            Text(
-              'Sergii Gaponov'.tr(),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            Text(
-              'Anatoliy Mishin'.tr(),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-
-            const SizedBox(
-              height: 20,
-            ),
-            // Padding(
-            //   padding: const EdgeInsets.all(16.0),
-            //   child: Text(
-            //       'Ищем контент менеджера для добавления аудио и видео к песням. \n Если Бог положил вам такое на сердце - напишите нам об этом!'),
-            // ),
-
-            Text(
-              'Wishes and suggestions: '.tr(),
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.email_outlined,
-                  color: Colors.blueAccent,
-                ),
-                TextButton(
-                  child: Text(
-                    email.tr(),
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium!
-                        .copyWith(color: Colors.blueAccent),
-                  ),
-                  onPressed: () => launchEmail(context),
-                ),
-              ],
-            ),
-
-            supportProjectBlock(context),
-          ],
-        ),
-      ),
-    );
-  }
-
   Future<void> _copyToClipboard(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (mounted) {
@@ -162,134 +61,116 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
     }
   }
 
-  Column supportProjectBlock(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          child: Text(
-              'If you like this app and want it to be constantly improved and developed - you can support the project!'
-                  .tr(),
-              style: Theme.of(context).textTheme.bodyMedium,
-              textAlign: TextAlign.center),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          child: CustomButton(
-            onPressed: () async {
-              setState(() {
-                FirebaseAnalytics.instance
-                    .logPurchase(currency: 'support project clicked');
-                isOpened = !isOpened;
+  bool _showSupport = false;
 
-                _opacity = !_opacity;
-              });
-            },
-            child: Text('Support ptoject'.tr()),
-          ),
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: SectionTitle('About this app'.tr()),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('ICOC',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineMedium
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('Church of Christ'.tr(),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 24),
+            Text('Created by:'.tr(),
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            for (final name in [
+              'Sergii Mytakii',
+              'Sergii Gaponov',
+              'Anatoliy Mishin'
+            ])
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(name.tr(), style: theme.textTheme.bodyLarge)),
+            const Divider(height: 32),
+            Text('Wishes and suggestions: '.tr(),
+                style: theme.textTheme.titleMedium),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                icon: const Icon(Icons.email_outlined, size: 20),
+                label: const Text(email),
+                onPressed: () => launchEmail(context),
+              ),
+            ),
+            const Divider(height: 32),
+            Text(
+                'If you like this app and want it to be constantly improved and developed - you can support the project!'
+                    .tr(),
+                style: theme.textTheme.bodyLarge),
+            const SizedBox(height: 16),
+            Semantics(
+              expanded: _showSupport,
+              child: FilledButton.icon(
+                icon:
+                    Icon(_showSupport ? Icons.expand_less : Icons.expand_more),
+                iconAlignment: IconAlignment.end,
+                label:
+                    Text('Support ptoject'.tr(), textAlign: TextAlign.center),
+                onPressed: () {
+                  FirebaseAnalytics.instance
+                      .logPurchase(currency: 'support project clicked');
+                  setState(() => _showSupport = !_showSupport);
+                },
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 250),
+              child: _showSupport
+                  ? Column(children: [
+                      _supportMethod(context, 'In Ukraine:', 'MonoBank card:',
+                          monoBankCard),
+                      _supportMethod(context, 'Out from Ukraine:', 'PayPal:',
+                          payPalAccount),
+                      _supportMethod(context, 'From everywhere:', 'USDT TRC20:',
+                          usdtWallet),
+                    ])
+                  : const SizedBox.shrink(),
+            ),
+          ],
         ),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 800),
-          height: isOpened ? 300 : 0,
-          width: double.maxFinite,
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          padding: const EdgeInsets.all(8),
-          curve: Curves.fastOutSlowIn,
-          child: Column(children: [
-            Flexible(
-                child: Text(
-              'In Ukraine:'.tr(),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            )),
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Text(
-                      'MonoBank card:'.tr(),
-                    ),
-                    const SizedBox(
-                      width: 6,
-                    ),
-                    _buildCredentialsField(context, monoBankCard),
-                    const Expanded(child: SizedBox()),
-                    _buildCopyButton(context, monoBankCard),
-                  ],
-                ),
-              ),
-            ),
-            Flexible(
-                child: Text(
-              'Out from Ukraine:'.tr(),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            )),
-            Flexible(
-              child: Row(
-                children: [
-                  Text('PayPal:'.tr()),
-                  const SizedBox(
-                    width: 6,
-                  ),
-                  _buildCredentialsField(context, payPalAccount),
-                  Expanded(
-                    child: Container(),
-                  ),
-                  _buildCopyButton(context, payPalAccount),
-                ],
-              ),
-            ),
-            Flexible(
-                child: Text(
-              'From everywhere:'.tr(),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            )),
-            Flexible(
-              child: Row(
-                children: [
-                  Text('USDT TRC20:'.tr()),
-                  const SizedBox(
-                    width: 6,
-                  ),
-                  _buildCredentialsField(context, usdtWallet),
-                  Expanded(
-                    child: Container(),
-                  ),
-                  _buildCopyButton(context, usdtWallet),
-                ],
-              ),
-            ),
-          ]),
-        ),
-      ],
-    );
-  }
-
-  SizedBox _buildCredentialsField(BuildContext context, String credentials) {
-    return SizedBox(
-      width: MediaQuery.of(context).size.width / 2.5,
-      child: AutoSizeText(
-        credentials,
-        minFontSize: 8,
-        maxFontSize: 12,
-        maxLines: 2,
       ),
     );
   }
 
-  AnimatedOpacity _buildCopyButton(BuildContext context, String value) {
-    return AnimatedOpacity(
-      opacity: _opacity ? 0 : 1,
-      duration: const Duration(milliseconds: 800),
-      child: IconButton(
-          onPressed: () {
-            _copyToClipboard(value);
-          },
-          icon: Icon(
-            Icons.copy_outlined,
-            size: 16,
-            color: AdaptiveTheme.of(context).theme.primaryIconTheme.color,
-          )),
+  Widget _supportMethod(
+      BuildContext context, String location, String method, String value) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Row(children: [
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(location.tr(), style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(method.tr(),
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(value, style: theme.textTheme.bodyMedium),
+        ])),
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).copyButtonLabel,
+          onPressed: () => _copyToClipboard(value),
+          icon: const Icon(Icons.copy_outlined),
+        ),
+      ]),
     );
   }
 }

@@ -187,5 +187,11 @@
   "comments_input_hint": "Pievienojiet komentāru…",
   "Insights": "Atziņas",
   "Coming soon": "🚧 Drīzumā",
+  "feedback_write": "Rakstīt atsauksmi",
+  "notifications_off": "Paziņojumi ir izslēgti",
+  "notifications_system_path": "Lai tos ieslēgtu, atveriet tālruņa iestatījumus → Lietotnes → ICOC → Paziņojumi.",
+  "push_permission_reminder_open_settings": "Atvērt iestatījumus",
+  "notification_unread": "Nelasīts",
+  "notification_read": "Izlasīts",
   "notification_choose_topics": "Izvēlieties tēmas, par kurām vēlaties saņemt paziņojumus"
 }

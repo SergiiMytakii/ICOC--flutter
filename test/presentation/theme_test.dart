@@ -87,30 +87,59 @@ void main() {
 
     testWidgets('Plain notifications stay legible in ${theme.brightness}',
         (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        theme: theme,
-        home: Scaffold(
-          body: Column(children: [
-            for (final read in [true, false])
-              NotificationCard(
-                notification: NotificationsModel(
-                  id: '$read',
-                  isRead: read,
-                  notifications: [
-                    NotificationVersion(
-                      id: '1',
-                      lang: 'en',
-                      title: 'Update',
-                      text: read ? 'Read' : 'Unread',
+      SharedPreferences.setMockInitialValues({});
+      await EasyLocalization.ensureInitialized();
+      String? tapped;
+      await tester.pumpWidget(EasyLocalization(
+          supportedLocales: const [Locale('ru')],
+          startLocale: const Locale('ru'),
+          path: 'assets/translations',
+          assetLoader: TestTranslations(),
+          child: Builder(
+              builder: (context) => MaterialApp(
+                    locale: context.locale,
+                    supportedLocales: context.supportedLocales,
+                    localizationsDelegates: context.localizationDelegates,
+                    theme: theme,
+                    home: Scaffold(
+                      body: Column(children: [
+                        for (final read in [true, false])
+                          NotificationCard(
+                            notification: NotificationsModel(
+                              id: '$read',
+                              isRead: read,
+                              notifications: [
+                                NotificationVersion(
+                                  id: '1',
+                                  lang: 'en',
+                                  title: 'Update',
+                                  text: read ? 'Read' : 'Unread',
+                                ),
+                              ],
+                            ),
+                            onMarkAsRead: (id) => tapped = id,
+                          ),
+                      ]),
                     ),
-                  ],
-                ),
-                index: 0,
-                onMarkAsRead: (_) {},
-              ),
-          ]),
-        ),
-      ));
+                  ))));
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<Icon>(find.byIcon(Icons.mark_email_unread_outlined))
+              .semanticLabel,
+          'Не прочитано');
+      expect(
+          tester.widget<Icon>(find.byIcon(Icons.drafts_outlined)).semanticLabel,
+          'Прочитано');
+      await tester.tap(find.text('Unread'));
+      expect(tapped, 'false');
+      final titles = tester.widgetList<Text>(find.text('Update')).toList();
+      expect(titles, hasLength(2));
+      for (final title in titles) {
+        expect(title.style!.color, theme.colorScheme.onSurface);
+      }
+      expect(titles.last.style!.fontWeight!.index,
+          greaterThan(titles.first.style!.fontWeight!.index));
       for (final body in ['Read', 'Unread']) {
         final ink = tester.widget<Text>(find.text(body)).style!.color!;
         final text = Color.alphaBlend(ink, background).computeLuminance();

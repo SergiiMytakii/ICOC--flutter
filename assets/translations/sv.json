@@ -189,5 +189,11 @@
   "comments_input_hint": "Skriv en kommentar…",
   "Insights": "Insikter",
   "Coming soon": "🚧 Kommer snart",
+  "feedback_write": "Skriv ett omdöme",
+  "notifications_off": "Aviseringar är avstängda",
+  "notifications_system_path": "För att slå på dem, öppna telefonens inställningar → Appar → ICOC → Aviseringar.",
+  "push_permission_reminder_open_settings": "Öppna inställningar",
+  "notification_unread": "Oläst",
+  "notification_read": "Läst",
   "notification_choose_topics": "Välj vilka ämnen du vill få aviseringar för"
 }

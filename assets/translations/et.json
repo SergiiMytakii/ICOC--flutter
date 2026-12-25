@@ -190,6 +190,12 @@
     "Insights": "Ülevaated",
     "Coming soon": "🚧 Tulekul"
     ,
+    "feedback_write": "Kirjuta tagasiside",
+    "notifications_off": "Märguanded on välja lülitatud",
+    "notifications_system_path": "Nende lubamiseks ava telefoni seaded → Rakendused → ICOC → Märguanded.",
+    "push_permission_reminder_open_settings": "Ava seaded",
+    "notification_unread": "Lugemata",
+    "notification_read": "Loetud",
     "notification_choose_topics": "Vali teemad, mille kohta soovid teateid"
       
 

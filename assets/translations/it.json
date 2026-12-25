@@ -187,6 +187,12 @@
   "Insights": "Approfondimenti",
   "Coming soon": "🚧 In arrivo"
   ,
+  "feedback_write": "Scrivi una recensione",
+  "notifications_off": "Notifiche disattivate",
+  "notifications_system_path": "Per attivarle, apri le impostazioni del telefono → App → ICOC → Notifiche.",
+  "push_permission_reminder_open_settings": "Apri impostazioni",
+  "notification_unread": "Da leggere",
+  "notification_read": "Letto",
   "notification_choose_topics": "Scegli gli argomenti per cui ricevere notifiche"
 
   }

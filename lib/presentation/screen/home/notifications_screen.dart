@@ -8,6 +8,7 @@ import 'package:icoc/presentation/screen/home/widget/notification_card.dart';
 import 'package:icoc/presentation/widget/animation_wrapper.dart';
 import 'package:icoc/presentation/widget/error_text_on_screen.dart';
 import 'package:icoc/presentation/widget/loading.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 
 class NotificationsScreen extends StatefulWidget {
   NotificationsScreen({super.key});
@@ -29,7 +30,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Notifications'.tr()),
+        title: SectionTitle('Notifications'.tr()),
         centerTitle: true,
       ),
       body: SafeArea(
@@ -38,22 +39,27 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             return state.when(
               initial: () => const SizedBox.shrink(),
               loading: () => Loading(),
-              success: (notifications) => ListView.builder(
-                cacheExtent: 0,
-                itemCount: notifications.length,
-                itemBuilder: (BuildContext context, index) {
-                  return AnimationWrapper(
-                    child: notifications[index].notifications.isNotEmpty
-                        ? NotificationCard(
-                            index: index,
-                            notification: notifications[index],
-                            onMarkAsRead: (String? id) => _markAsRead(id: id),
-                          )
-                        : const SizedBox.shrink(),
-                  );
-                },
-              ),
-              error: (message) => ErrorTextOnScreen(message: message),
+              success: (notifications) {
+                final items = notifications
+                    .where((item) => item.notifications.isNotEmpty)
+                    .toList();
+                if (items.isEmpty)
+                  return Center(child: Text('There is nothing here yet!'.tr()));
+                return ListView.separated(
+                  cacheExtent: 0,
+                  itemCount: items.length,
+                  itemBuilder: (_, index) => AnimationWrapper(
+                    child: NotificationCard(
+                      notification: items[index],
+                      onMarkAsRead: (id) => _markAsRead(id: id),
+                    ),
+                  ),
+                  separatorBuilder: (_, __) =>
+                      const Divider(height: 1, indent: 51, endIndent: 16),
+                );
+              },
+              error: (message) => SingleChildScrollView(
+                  child: ErrorTextOnScreen(message: message)),
             );
           },
         ),

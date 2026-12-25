@@ -187,5 +187,11 @@
   "comments_input_hint": "Skriv en kommentar…",
   "Insights": "Innsikt",
   "Coming soon": "🚧 Kommer snart",
+  "feedback_write": "Skriv en anmeldelse",
+  "notifications_off": "Varsler er slått av",
+  "notifications_system_path": "For å slå dem på, åpne telefonens innstillinger → Apper → ICOC → Varsler.",
+  "push_permission_reminder_open_settings": "Åpne innstillinger",
+  "notification_unread": "Ulest",
+  "notification_read": "Lest",
   "notification_choose_topics": "Velg hvilke emner du vil motta varsler for"
 }

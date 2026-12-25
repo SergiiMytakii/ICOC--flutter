@@ -189,5 +189,11 @@
   "comments_input_hint": "Dodaj komentarz…",
   "Insights": "Spostrzeżenia",
   "Coming soon": "🚧 Wkrótce",
+  "feedback_write": "Napisz opinię",
+  "notifications_off": "Powiadomienia są wyłączone",
+  "notifications_system_path": "Aby je włączyć, otwórz ustawienia telefonu → Aplikacje → ICOC → Powiadomienia.",
+  "push_permission_reminder_open_settings": "Otwórz ustawienia",
+  "notification_unread": "Nieprzeczytane",
+  "notification_read": "Przeczytane",
   "notification_choose_topics": "Wybierz tematy, o których chcesz otrzymywać powiadomienia"
 }

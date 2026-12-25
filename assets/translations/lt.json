@@ -188,5 +188,11 @@
   "comments_input_hint": "Rašykite komentarą…",
   "Insights": "Įžvalgos",
   "Coming soon": "🚧 Netrukus",
+  "feedback_write": "Rašyti atsiliepimą",
+  "notifications_off": "Pranešimai išjungti",
+  "notifications_system_path": "Norėdami juos įjungti, atverkite telefono nustatymus → Programos → ICOC → Pranešimai.",
+  "push_permission_reminder_open_settings": "Atverti nustatymus",
+  "notification_unread": "Neskaityta",
+  "notification_read": "Perskaityta",
   "notification_choose_topics": "Pasirinkite temas, apie kurias norite gauti pranešimus"
 }

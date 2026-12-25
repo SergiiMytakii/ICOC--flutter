@@ -184,5 +184,11 @@
   "comments_input_hint": "Ajouter un commentaire…",
   "Insights": "Perspectives",
   "Coming soon": "🚧 Bientôt disponible",
+  "feedback_write": "Donner mon avis",
+  "notifications_off": "Notifications désactivées",
+  "notifications_system_path": "Pour les activer, ouvrez les réglages du téléphone → Applications → ICOC → Notifications.",
+  "push_permission_reminder_open_settings": "Ouvrir les réglages",
+  "notification_unread": "Non lu",
+  "notification_read": "Lu",
   "notification_choose_topics": "Choisissez les sujets pour lesquels recevoir des notifications"
 }

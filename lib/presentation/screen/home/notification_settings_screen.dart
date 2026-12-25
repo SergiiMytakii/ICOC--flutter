@@ -1,4 +1,4 @@
-import 'package:adaptive_theme/adaptive_theme.dart';
+import 'package:icoc/presentation/widget/section_title.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,8 +19,6 @@ class NotificationSettingsScreen extends StatefulWidget {
 
 class _NotificationSettingsScreenState
     extends State<NotificationSettingsScreen> {
-  static const Color _enabledTileBorder = Color(0xFF4CAF50);
-
   late final NotificationSettingsBloc _bloc;
   final topics = const [
     NotificationTopic.songbook,
@@ -29,6 +27,8 @@ class _NotificationSettingsScreenState
     NotificationTopic.video,
   ];
   bool _notificationsDenied = false;
+  bool _canOpenSettings = false;
+  final _settingsUri = Uri.parse('app-settings:');
 
   @override
   void initState() {
@@ -50,54 +50,32 @@ class _NotificationSettingsScreenState
       value: _bloc,
       child: Scaffold(
         appBar: AppBar(
-          title: Text('Notifications'.tr()),
+          title: SectionTitle('Notifications'.tr()),
           centerTitle: true,
         ),
-        body: BlocBuilder<NotificationSettingsBloc, NotificationSettingsState>(
+        body: SafeArea(child:
+            BlocBuilder<NotificationSettingsBloc, NotificationSettingsState>(
           builder: (context, state) {
             return state.maybeWhen(
               loading: () => const Center(child: CircularProgressIndicator()),
               loaded: (topicStates) => ListView(
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 children: [
-                  const SizedBox(height: 8),
-                  if (_notificationsDenied)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Notifications are disabled at the system level.'
-                                .tr(),
-                            style: AdaptiveTheme.of(context)
-                                .theme
-                                .textTheme
-                                .bodyLarge,
-                          ),
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            onPressed: _openSystemSettings,
-                            icon: const Icon(Icons.settings),
-                            label: Text('Open Settings'.tr()),
-                          ),
-                        ],
-                      ),
-                    ),
+                  if (_notificationsDenied) _permissionNotice(context),
                   Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      'notification_choose_topics'.tr(),
-                      style:
-                          AdaptiveTheme.of(context).theme.textTheme.bodyLarge,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Text('notification_choose_topics'.tr(),
+                        style: Theme.of(context).textTheme.bodyLarge),
                   ),
-                  ...topics.map((t) => _buildToggle(
+                  for (final topic in topics) ...[
+                    if (topic != topics.first)
+                      const Divider(height: 1, indent: 56, endIndent: 16),
+                    _buildToggle(
                         context: context,
-                        topic: t,
-                        enabled: _notificationsDenied
-                            ? false
-                            : (topicStates[t.topic] ?? true),
-                      )),
+                        topic: topic,
+                        enabled: !_notificationsDenied &&
+                            (topicStates[topic.topic] ?? true)),
+                  ],
                 ],
               ),
               error: (m) => Center(
@@ -112,7 +90,7 @@ class _NotificationSettingsScreenState
               orElse: () => const SizedBox.shrink(),
             );
           },
-        ),
+        )),
       ),
     );
   }
@@ -122,37 +100,24 @@ class _NotificationSettingsScreenState
     required NotificationTopic topic,
     required bool enabled,
   }) {
-    final theme = AdaptiveTheme.of(context).theme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        leading: Icon(
-          _iconForTopic(topic),
-          color: theme.iconTheme.color,
-        ),
-        title: Text(
-          topic.labelKey.tr(),
-          style: theme.textTheme.bodyLarge,
-        ),
-        trailing: Switch.adaptive(
-          value: enabled,
-          activeTrackColor: _enabledTileBorder,
-          inactiveTrackColor: Colors.grey.shade400,
-          onChanged: (val) {
-            if (_notificationsDenied && val) {
-              _showEnableSystemDialog();
-              return;
-            }
-            context.read<NotificationSettingsBloc>().add(
-                  NotificationSettingsEvent.toggleRequested(
-                    topic: topic.topic,
-                    enabled: val,
-                  ),
-                );
-          },
-        ),
+    return ListTile(
+      leading: Icon(_iconForTopic(topic)),
+      title: Text(topic.labelKey.tr()),
+      trailing: Switch.adaptive(
+        value: enabled,
+        activeTrackColor: Theme.of(context).colorScheme.primary,
+        onChanged: (val) {
+          if (_notificationsDenied && val) {
+            _showEnableSystemDialog();
+            return;
+          }
+          context.read<NotificationSettingsBloc>().add(
+                NotificationSettingsEvent.toggleRequested(
+                  topic: topic.topic,
+                  enabled: val,
+                ),
+              );
+        },
       ),
     );
   }
@@ -160,54 +125,81 @@ class _NotificationSettingsScreenState
   IconData _iconForTopic(NotificationTopic t) {
     switch (t) {
       case NotificationTopic.songbook:
-        return Icons.music_note;
+        return Icons.music_note_outlined;
       case NotificationTopic.insights:
-        return Icons.article;
+        return Icons.lightbulb_outline;
       case NotificationTopic.biblestudy:
-        return Icons.import_contacts;
+        return Icons.book_outlined;
       case NotificationTopic.video:
-        return Icons.play_circle_fill_rounded;
+        return Icons.play_arrow_rounded;
     }
   }
 
   Future<void> _checkSystemNotificationsStatus() async {
     final settings = await FirebaseMessaging.instance.getNotificationSettings();
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _notificationsDenied =
-          settings.authorizationStatus == AuthorizationStatus.denied;
-    });
+    final denied = settings.authorizationStatus == AuthorizationStatus.denied;
+    if (!mounted || !denied) return;
+    setState(() => _notificationsDenied = true);
+    final canOpen = await canLaunchUrl(_settingsUri);
+    if (mounted && canOpen) setState(() => _canOpenSettings = true);
   }
 
-  Future<void> _openSystemSettings() async {
-    final uri = Uri.parse('app-settings:');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+  Widget _permissionNotice(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(14)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.notifications_off_outlined,
+              color: theme.colorScheme.error),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Text('notifications_off'.tr(),
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w600))),
+        ]),
+        if (_canOpenSettings)
+          TextButton(
+              onPressed: _openSystemSettings,
+              child: Text('push_permission_reminder_open_settings'.tr()))
+        else ...[
+          const SizedBox(height: 8),
+          Text('notifications_system_path'.tr(),
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ],
+      ]),
+    );
   }
+
+  Future<void> _openSystemSettings() =>
+      launchUrl(_settingsUri, mode: LaunchMode.externalApplication);
 
   void _showEnableSystemDialog() {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Enable Notifications'.tr()),
-        content: Text(
-            'Notifications are disabled in system settings. Please enable them to turn on topics here.'
-                .tr()),
+        title: Text('notifications_off'.tr()),
+        content: Text('notifications_system_path'.tr()),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cancel'.tr()),
+            child: Text(_canOpenSettings
+                ? MaterialLocalizations.of(ctx).cancelButtonLabel
+                : MaterialLocalizations.of(ctx).okButtonLabel),
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              _openSystemSettings();
-            },
-            child: Text('Open Settings'.tr()),
-          ),
+          if (_canOpenSettings)
+            TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                _openSystemSettings();
+              },
+              child: Text('push_permission_reminder_open_settings'.tr()),
+            ),
         ],
       ),
     );
