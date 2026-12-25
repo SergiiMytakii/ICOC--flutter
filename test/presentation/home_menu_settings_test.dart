@@ -45,8 +45,10 @@ void main() {
     WebViewScreen open(String path) {
       final matches = router.configuration.findMatch(Uri.parse(path));
       final match = matches.last;
-      return match.route.builder!(tester.element(find.byType(SizedBox)),
-          match.buildState(router.configuration, matches)) as WebViewScreen;
+      return match.route.builder!(
+          tester.element(find.byType(SizedBox)),
+          match.buildState(router.configuration, matches,
+              metadata: const {})) as WebViewScreen;
     }
 
     documents.add(null);

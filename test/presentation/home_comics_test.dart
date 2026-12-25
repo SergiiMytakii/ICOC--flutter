@@ -32,7 +32,7 @@ void main() {
       final match = matches.last;
       final screen = match.route.builder!(
         tester.element(find.byType(SizedBox)),
-        match.buildState(router.configuration, matches),
+        match.buildState(router.configuration, matches, metadata: const {}),
       );
 
       expect(screen, isA<WebViewScreen>());
