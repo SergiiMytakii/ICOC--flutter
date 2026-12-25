@@ -92,7 +92,6 @@ class _QandAAppbarState extends State<QandAAppbar> {
           shouldAnimateForever:
               getIt<QandAUserLanguagesHandler>().getActiveLanguages().isEmpty,
           onTap: () => showLangFilter(context),
-          color: ScreenColors.bibleStudy,
         ),
       ],
     );

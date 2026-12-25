@@ -8,7 +8,6 @@ class MyCheckboxListTile extends StatefulWidget {
   @override
   final ValueKey key;
   final String label;
-  final Color color;
   final Widget? trailingIcon;
   final Function callback;
   final Map<String, dynamic> allLanguages;
@@ -21,8 +20,7 @@ class MyCheckboxListTile extends StatefulWidget {
       required this.key,
       this.trailingIcon,
       this.onlyOneActiveLangAllowed = false,
-      required this.callback,
-      required this.color});
+      required this.callback});
 
   @override
   State<MyCheckboxListTile> createState() => _MyCheckboxListTileState();
@@ -48,7 +46,6 @@ class _MyCheckboxListTileState extends State<MyCheckboxListTile> {
   @override
   Widget build(BuildContext context) {
     return CheckboxListTile(
-        activeColor: widget.color,
         key: widget.key,
         controlAffinity: ListTileControlAffinity.leading,
         title: Text(widget.label.tr(),

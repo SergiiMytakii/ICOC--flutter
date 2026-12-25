@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:icoc/core/constants.dart';
 import 'package:icoc/domain/model/songs/song_model.dart';
 import 'package:icoc/presentation/screen/songs/widget/song_version_tab.dart';
 import 'package:icoc/presentation/widget/custom_button.dart';
@@ -36,11 +35,9 @@ class _ChordsTabState extends State<ChordsTab> {
                       showChords = true;
                     });
                   },
-                  color: ScreenColors.songBook,
                   child: Text(
                     'Show chords in another language'.tr(),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white),
                   ),
                 ),
               )

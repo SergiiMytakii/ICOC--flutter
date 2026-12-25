@@ -86,7 +86,6 @@ class _BottomSheetSongsFilterState extends State<BottomSheetSongsFilter> {
                   return CheckboxListTile(
                     controlAffinity: ListTileControlAffinity.leading,
                     secondary: isActive ? _primaryLangSwitch(lang) : null,
-                    activeColor: ScreenColors.songBook,
                     title: Text(
                       LanguageDisplayHelper.translatedDisplayName(lang),
                       style: Theme.of(context).textTheme.titleLarge!,
@@ -114,8 +113,7 @@ class _BottomSheetSongsFilterState extends State<BottomSheetSongsFilter> {
 
   Widget _primaryLangSwitch(String label) {
     return Switch.adaptive(
-        activeTrackColor: const Color(0xFF4CAF50),
-        inactiveTrackColor: Colors.grey.shade400,
+        activeTrackColor: Theme.of(context).colorScheme.primary,
         value: primaryLang == label,
         onChanged: (val) {
           setState(() {
@@ -139,8 +137,7 @@ class _BottomSheetSongsFilterState extends State<BottomSheetSongsFilter> {
   }
 
   InkWell _sortButton(BuildContext context, String title, bool active) {
-    const Color activeColor = ScreenColors.songBook;
-    final Color unActiveColor = Theme.of(context).canvasColor;
+    final colors = Theme.of(context).colorScheme;
     return InkWell(
       onTap: () {
         setState(() {
@@ -152,14 +149,14 @@ class _BottomSheetSongsFilterState extends State<BottomSheetSongsFilter> {
         height: 36,
         width: MediaQuery.of(context).size.width / 3,
         decoration: BoxDecoration(
-            color: active ? activeColor : unActiveColor,
+            color: active ? colors.primary : colors.surfaceContainer,
             borderRadius: const BorderRadius.all(Radius.circular(4)),
-            border: Border.all(color: activeColor)),
+            border: Border.all(color: colors.primary)),
         child: Center(
           child: Text(
             title,
             style: TextStyle(
-                color: active ? unActiveColor : activeColor,
+                color: active ? colors.onPrimary : colors.primary,
                 fontWeight: FontWeight.bold),
           ),
         ),

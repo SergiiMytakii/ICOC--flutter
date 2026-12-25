@@ -57,8 +57,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
               onTap: () => context.go('/$NOTIFICATION_SETTINGS'),
             ),
             SwitchListTile.adaptive(
-              activeTrackColor: const Color(0xFF4CAF50),
-              inactiveTrackColor: Colors.grey.shade400,
+              activeTrackColor: Theme.of(context).colorScheme.primary,
               title: Text(
                 'settings_dark_theme'.tr(),
                 style: AdaptiveTheme.of(context).theme.textTheme.bodyLarge,

@@ -7,7 +7,6 @@ import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/video_bloc/video_bloc.dart';
 import 'package:icoc/presentation/widget/checkbox_list_tile.dart';
 
-import 'package:icoc/core/constants.dart';
 import 'package:icoc/core/notifications/push_notification_service.dart';
 
 class BottomSheetVideoFilter extends StatefulWidget {
@@ -54,7 +53,6 @@ class _BottomSheetVideoFilterState extends State<BottomSheetVideoFilter> {
                         videosUserLanguagesHandler.languages.length, (index) {
                       return MyCheckboxListTile(
                           allLanguages: videosUserLanguagesHandler.languages,
-                          color: ScreenColors.video,
                           label: videosUserLanguagesHandler.languages.keys
                               .toList()[index],
                           callback:

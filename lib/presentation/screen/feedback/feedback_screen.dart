@@ -86,10 +86,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                     },
                   );
                 },
-                child: Text(
-                  'Submit Feedback'.tr(),
-                  style: const TextStyle(color: Colors.white),
-                ),
+                child: Text('Submit Feedback'.tr()),
               ),
             ],
           ),

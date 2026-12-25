@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -56,7 +55,6 @@ class _YoutubeVideoPlayerScreenState extends State<YoutubeVideoPlayerScreen>
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = AdaptiveTheme.of(context).theme;
     final Size screenSize = MediaQuery.sizeOf(context);
     final bool isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
@@ -85,7 +83,7 @@ class _YoutubeVideoPlayerScreenState extends State<YoutubeVideoPlayerScreen>
                 onPressed: () => Navigator.of(context).maybePop(),
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.black.withValues(alpha: 0.45),
-                  foregroundColor: theme.colorScheme.onPrimary,
+                  foregroundColor: Colors.white,
                 ),
                 icon: const Icon(Icons.arrow_back_rounded),
               ),
@@ -100,7 +98,7 @@ class _YoutubeVideoPlayerScreenState extends State<YoutubeVideoPlayerScreen>
                   onPressed: _toggleManualRotation,
                   style: IconButton.styleFrom(
                     backgroundColor: Colors.black.withValues(alpha: 0.45),
-                    foregroundColor: theme.colorScheme.onPrimary,
+                    foregroundColor: Colors.white,
                   ),
                   icon: Icon(
                     isLandscape

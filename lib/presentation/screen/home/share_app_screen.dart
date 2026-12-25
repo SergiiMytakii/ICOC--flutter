@@ -28,15 +28,14 @@ class _ShareAppScreenState extends State<ShareAppScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        title: Text('Share this app'.tr()),
+        title: Text(
+          'Share this app'.tr(),
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         centerTitle: true,
-        // leading: IconButton(
-        //   icon: Icon(Icons.arrow_back),
-        //   onPressed: () => Navigator.pop(context),
-        // ),
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -84,7 +83,7 @@ class _ShareAppScreenState extends State<ShareAppScreen> {
                   appStore ?? '',
                   style: TextStyle(
                       fontSize: 24,
-                      color: Theme.of(ct).disabledColor,
+                      color: Theme.of(ct).colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600),
                 )
               ],
@@ -102,7 +101,8 @@ class _ShareAppScreenState extends State<ShareAppScreen> {
                       Text(
                         link,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.blueAccent),
+                        style:
+                            TextStyle(color: Theme.of(ct).colorScheme.primary),
                       ),
                       const SizedBox(
                         height: 8,
@@ -110,13 +110,8 @@ class _ShareAppScreenState extends State<ShareAppScreen> {
                       CustomButton(
                           onPressed: () =>
                               SharePlus.instance.share(ShareParams(text: link)),
-                          color: ScreenColors.general,
-                          child: FittedBox(
-                            child: Text(
-                              'Share link'.tr(),
-                              style: const TextStyle(color: Colors.white),
-                            ),
-                          )),
+                          child: Text('Share link'.tr(),
+                              textAlign: TextAlign.center)),
                       const SizedBox(
                         height: 8,
                       ),
@@ -129,11 +124,7 @@ class _ShareAppScreenState extends State<ShareAppScreen> {
                                   _isIosOpened = !_isIosOpened;
                                 }
                               }),
-                          color: ScreenColors.general,
-                          child: Text(
-                            'QR code'.tr(),
-                            style: const TextStyle(color: Colors.white),
-                          )),
+                          child: Text('QR code'.tr())),
                     ],
                   ),
                 ),

@@ -1,8 +1,6 @@
-import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import 'package:icoc/core/constants.dart';
 import 'package:icoc/presentation/screen/songs/favorites_screen.dart';
 import 'package:icoc/presentation/screen/songs/song_book_screen.dart';
 
@@ -34,10 +32,7 @@ class _MyBottomNavigationBarState extends State<MyBottomNavigationBar> {
       ),
       bottomNavigationBar: BottomNavigationBar(
         useLegacyColorScheme: false,
-        backgroundColor:
-            AdaptiveTheme.of(context).theme.appBarTheme.backgroundColor,
         currentIndex: _selectedPageIndex,
-        selectedItemColor: ScreenColors.songBook.withValues(alpha: 0.8),
         onTap: (index) {
           _selectPage(index);
         },
@@ -48,7 +43,8 @@ class _MyBottomNavigationBarState extends State<MyBottomNavigationBar> {
           ),
           BottomNavigationBarItem(
             label: 'bottom_navigation_bar_favorites'.tr(),
-            icon: const Icon(Icons.favorite),
+            icon: const Icon(Icons.favorite_border),
+            activeIcon: const Icon(Icons.favorite),
           ),
         ],
       ),

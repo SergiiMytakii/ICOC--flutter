@@ -53,7 +53,6 @@ class BottomSheetInsightsFilter extends StatelessWidget {
                                   langCode.toUpperCase();
                               return CheckboxListTile(
                                 value: selectedLanguages[langCode] == true,
-                                activeColor: ScreenColors.general,
                                 controlAffinity:
                                     ListTileControlAffinity.leading,
                                 title: Text(

@@ -115,7 +115,6 @@ class _BibleStudyScreenState extends State<BibleStudyScreen> {
                 shouldAnimateForever: getIt<BibleStudyUserLanguagesHandler>()
                     .getActiveLanguages()
                     .isEmpty,
-                color: ScreenColors.bibleStudy,
                 primaryLanguage: getIt<BibleStudyUserLanguagesHandler>()
                     .getActiveLanguages()
                     .firstOrNull),

@@ -1,4 +1,3 @@
-import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
@@ -23,6 +22,7 @@ class NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       children: [
         ListTile(
@@ -49,13 +49,9 @@ class NotificationCard extends StatelessWidget {
           ),
           title: Text(
             notification.notifications.first.title,
-            style: AdaptiveTheme.of(context)
-                .theme
-                .textTheme
-                .bodyLarge!
-                .copyWith(
-                    color: getDividerColor(index)
-                        .withValues(alpha: notification.isRead ? 0.7 : 1)),
+            style: theme.textTheme.bodyLarge!.copyWith(
+                color: getDividerColor(index)
+                    .withValues(alpha: notification.isRead ? 0.7 : 1)),
           ),
           subtitle:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -63,17 +59,11 @@ class NotificationCard extends StatelessWidget {
                 ? Html(data: notification.notifications.first.text)
                 : Text(
                     notification.notifications.first.text,
-                    style: AdaptiveTheme.of(context)
-                        .theme
-                        .textTheme
-                        .bodyLarge!
-                        .copyWith(
-                            color: AdaptiveTheme.of(context)
-                                .theme
-                                .colorScheme
-                                .onSecondary
-                                .withValues(
-                                    alpha: notification.isRead ? 0.6 : 1)),
+                    style: theme.textTheme.bodyLarge!.copyWith(
+                      color: notification.isRead
+                          ? theme.colorScheme.onSurfaceVariant
+                          : theme.colorScheme.onSurface,
+                    ),
                   ),
             if (notification.notifications.first.link != null &&
                 notification.notifications.first.link!.isNotEmpty)

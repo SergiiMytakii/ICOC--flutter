@@ -32,10 +32,10 @@ class _AddSongScreenState extends State<AddSongScreen> {
         title: Text('New song'.tr()),
         centerTitle: true,
       ),
-      body: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        // height: Get.size.height,
+      body: SafeArea(
+        top: false,
         child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           children: [
             Center(
               child: Text(
@@ -57,14 +57,6 @@ class _AddSongScreenState extends State<AddSongScreen> {
                 labelText: 'Title'.tr(),
                 hintText: 'Add here title of the song'.tr(),
                 hintStyle: const TextStyle(fontSize: 14),
-                border: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey)),
-                focusedBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: ScreenColors.songBook)),
-                disabledBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey)),
-                enabledBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey)),
               ),
             ),
             const SizedBox(
@@ -80,14 +72,6 @@ class _AddSongScreenState extends State<AddSongScreen> {
                 hintText:
                     'Add here information like author, church etc...'.tr(),
                 hintStyle: const TextStyle(fontSize: 14),
-                border: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey)),
-                focusedBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: ScreenColors.songBook)),
-                disabledBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey)),
-                enabledBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey)),
               ),
             ),
             const SizedBox(
@@ -105,14 +89,6 @@ class _AddSongScreenState extends State<AddSongScreen> {
                 hintText: 'Add here text of the song, chords'.tr(),
                 hintStyle: const TextStyle(fontSize: 14),
                 alignLabelWithHint: true,
-                border: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black87)),
-                focusedBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: ScreenColors.songBook)),
-                disabledBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey)),
-                enabledBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey)),
               ),
             ),
             const SizedBox(
@@ -128,14 +104,6 @@ class _AddSongScreenState extends State<AddSongScreen> {
                 hintText: 'Add here link'.tr(),
                 hintStyle: const TextStyle(fontSize: 14),
                 hintMaxLines: 2,
-                border: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey)),
-                focusedBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: ScreenColors.songBook)),
-                disabledBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey)),
-                enabledBorder: const OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey)),
               ),
             ),
             const SizedBox(
@@ -143,16 +111,7 @@ class _AddSongScreenState extends State<AddSongScreen> {
             ),
             CustomButton(
               onPressed: () => sendEmail(context),
-              color: ScreenColors.songBook,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Send'.tr(),
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                ],
-              ),
+              child: Text('Send'.tr()),
             ),
             const SizedBox(
               height: 50,

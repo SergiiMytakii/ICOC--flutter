@@ -129,7 +129,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 .getActiveLanguages()
                 .isEmpty,
             onTap: () => showLangFilter(context),
-            color: ScreenColors.general,
           ),
         ],
       ),

@@ -185,10 +185,7 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
                 _opacity = !_opacity;
               });
             },
-            child: Text(
-              'Support ptoject'.tr(),
-              style: const TextStyle(color: Colors.white),
-            ),
+            child: Text('Support ptoject'.tr()),
           ),
         ),
         AnimatedContainer(

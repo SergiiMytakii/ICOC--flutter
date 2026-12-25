@@ -104,7 +104,6 @@ class _ListTopicsScreenState extends State<ListTopicsScreen> {
                     .getActiveLanguages()
                     .isEmpty,
                 onTap: () => _showLangFilter(),
-                color: ScreenColors.video,
                 primaryLanguage: getIt<VideosUserLanguagesHandler>()
                     .getActiveLanguages()
                     .firstOrNull),

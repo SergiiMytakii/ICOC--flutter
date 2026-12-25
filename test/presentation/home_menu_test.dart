@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -21,6 +19,8 @@ import 'package:icoc/theme.dart';
 import 'package:rate_my_app/rate_my_app.dart' show RateMyApp;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_translations.dart';
+
 class _NoReviewPrompt extends Fake implements RateMyApp {
   @override
   Future<void> init() async {}
@@ -39,13 +39,6 @@ class _Study extends MockBloc<BibleStudyEvent, BibleStudyState>
 
 class _Notifications extends MockBloc<NotificationsEvent, NotificationsState>
     implements NotificationsBloc {}
-
-class _Labels extends AssetLoader {
-  @override
-  Future<Map<String, dynamic>> load(String path, Locale locale) async =>
-      jsonDecode(File('$path/${locale.languageCode}.json').readAsStringSync())
-          as Map<String, dynamic>;
-}
 
 void main() {
   for (final (theme, language, first, second, contacts) in [
@@ -107,7 +100,7 @@ void main() {
             supportedLocales: [Locale(language)],
             startLocale: Locale(language),
             path: 'assets/translations',
-            assetLoader: _Labels(),
+            assetLoader: TestTranslations(),
             child: Builder(
               builder: (context) => MaterialApp(
                 theme: theme,

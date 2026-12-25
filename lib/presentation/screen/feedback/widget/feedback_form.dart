@@ -67,7 +67,6 @@ class _FeedbackFormState extends State<FeedbackForm> {
                         contentPadding:
                             const EdgeInsets.symmetric(horizontal: 16),
                         hintText: 'Your name'.tr(),
-                        border: const OutlineInputBorder(),
                       ),
                       onFieldSubmitted: (_) {
                         FocusScope.of(context).requestFocus(_feedbackFocus);
@@ -88,7 +87,6 @@ class _FeedbackFormState extends State<FeedbackForm> {
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
                         hintText: 'Write your feedback here...'.tr(),
-                        border: const OutlineInputBorder(),
                       ),
                       maxLines: 10,
                       validator: (value) {
@@ -113,10 +111,7 @@ class _FeedbackFormState extends State<FeedbackForm> {
                   submitFeedback(context);
                 }
               },
-              child: Text(
-                'Submit Feedback'.tr(),
-                style: const TextStyle(color: Colors.white),
-              ),
+              child: Text('Submit Feedback'.tr()),
             ),
           ],
         ),
