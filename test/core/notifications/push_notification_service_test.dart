@@ -67,9 +67,12 @@ class _RecordingPushNotificationService extends PushNotificationService {
   }
 
   @override
-  Future<void> unsubscribeTopicSafe(String topic) async {
+  Future<bool> unsubscribeTopicSafe(String topic) async {
     unsubscribedTopics.add(topic);
+    return topic != failUnsubscribe;
   }
+
+  String? failUnsubscribe;
 }
 
 void main() {
@@ -97,6 +100,59 @@ void main() {
 
   tearDown(() async {
     await getIt.reset();
+  });
+
+  test('old Q&A topics are retired while the content filter survives',
+      () async {
+    await cache.saveMap(StorageKeys.notificationTopics, {
+      'qanda': true,
+      'songbook': false,
+      'biblestudy': false,
+      'insights': false,
+      'video': false,
+    });
+    await cache.saveMap(StorageKeys.qAndALanguages, {'ru': true, 'sk': false});
+    getIt.registerSingleton(QandAUserLanguagesHandler(cache));
+    await service.syncLanguageSubscriptions();
+    expect(
+        service.unsubscribedTopics,
+        containsAll(
+            ['qanda', 'qanda-lang-uk', 'qanda-lang-ru', 'qanda-lang-sk']));
+    expect(
+        service.subscribedTopics.where((t) => t.startsWith('qanda')), isEmpty);
+    expect(service.subscribedTopics, contains('general-lang-uk'));
+    expect((await service.getTopicStates()).containsKey('qanda'), isFalse);
+    expect(QandAUserLanguagesHandler(cache).getActiveLanguages(), {'ru'});
+    service.unsubscribedTopics.clear();
+    await service.syncLanguageSubscriptions();
+    expect(service.unsubscribedTopics, isEmpty);
+  });
+
+  test('a failed Q&A removal is retried and cannot be re-enabled', () async {
+    await cache.saveMap(StorageKeys.notificationTopics, {
+      'songbook': false,
+      'biblestudy': false,
+      'insights': false,
+      'video': false,
+    });
+    service.failUnsubscribe = 'qanda-lang-en';
+    await service.syncLanguageSubscriptions();
+    service.unsubscribedTopics.clear();
+    service.failUnsubscribe = null;
+    await service.syncLanguageSubscriptions();
+    expect(service.unsubscribedTopics, contains('qanda-lang-en'));
+    await service.updateTopicSubscription(topic: 'qanda', enabled: true);
+    expect(
+        service.subscribedTopics.where((t) => t.startsWith('qanda')), isEmpty);
+  });
+
+  test('re-enabling video after a partial catalog uses saved languages',
+      () async {
+    final handler = getIt<VideosUserLanguagesHandler>();
+    await handler.filterCatalog(['en'], (code) => code);
+    await service.updateTopicSubscription(topic: 'video', enabled: true);
+    expect(service.subscribedTopics, contains('video-lang-uk'));
+    expect(service.subscribedTopics, isNot(contains('video-lang-en')));
   });
 
   test('enabling video topic subscribes to base and active language topics',

@@ -2,7 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:go_router/go_router.dart';
-import 'package:icoc/core/constants.dart';
+import 'package:icoc/core/notifications/notification_link.dart';
 import 'package:icoc/core/routes/app_routes.dart';
 import 'package:icoc/presentation/widget/reading_styles.dart';
 import 'package:icoc/domain/model/notifications/notifications_model.dart';
@@ -10,7 +10,6 @@ import 'package:icoc/domain/model/notifications/notifications_model.dart';
 class NotificationCard extends StatelessWidget {
   final NotificationsModel notification;
   final ValueChanged<String?> onMarkAsRead;
-  static final String _appHost = Uri.parse(ICOC_WEB_PAGE).host;
 
   const NotificationCard({
     super.key,
@@ -18,63 +17,22 @@ class NotificationCard extends StatelessWidget {
     required this.onMarkAsRead,
   });
 
-  void _open(BuildContext context, String link) {
-    final uri = Uri.tryParse(link);
-    String? target;
-
-    if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
-      // Treat app-domain URLs as internal routes.
-      final isAppHost = uri.host == _appHost;
-      if (isAppHost) {
-        target = uri.path.isEmpty ? '/' : uri.path;
-        if (uri.hasQuery) {
-          target = '$target?${uri.query}';
-        }
-      } else {
-        context.go('/$WEBVIEW_SCREEN', extra: link);
-        return;
-      }
-    } else {
-      target = link.startsWith('/') ? link : '/$link';
-    }
-
-    final segments = Uri.parse(target).pathSegments;
-    if (segments.isEmpty) {
-      context.go(target);
-      return;
-    }
-    if (segments.isNotEmpty) {
-      final first = segments.first;
-      final known = {
-        SONGBOOK,
-        Q_AND_ANSVERS,
-        VIDEO,
-        BIBLE_STUDY,
-        INSIGHTS,
-        NOTIFICATIONS_SCREEN,
-        SETTINGS,
-        SHARE_APP_SCREEN,
-        TERMS_OF_USE,
-        ABOUT_APP_SCREEN,
-      };
-      if (known.contains(first)) {
-        context.go(target);
-        return;
-      }
-    }
-    context.go('/$WEBVIEW_SCREEN', extra: link);
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final version = notification.notifications.first;
     final read = notification.isRead;
-    final link = version.link;
+    final link = NotificationLink.parse(version.link);
+    final route = link.route;
+    final webUrl = link.webUrl;
     void open() {
       if (!read) onMarkAsRead(notification.id);
-      if (link != null && link.isNotEmpty) _open(context, link);
+      if (route != null) {
+        context.go(route.toString());
+      } else if (webUrl != null) {
+        context.go('/$WEBVIEW_SCREEN', extra: webUrl);
+      }
     }
 
     return InkWell(
@@ -105,7 +63,7 @@ class NotificationCard extends StatelessWidget {
                         height: 1.4,
                         color:
                             read ? colors.onSurfaceVariant : colors.onSurface)),
-              if (link != null && link.isNotEmpty)
+              if (route != null || webUrl != null)
                 TextButton.icon(
                   style: TextButton.styleFrom(padding: EdgeInsets.zero),
                   onPressed: open,

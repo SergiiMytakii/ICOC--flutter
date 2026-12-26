@@ -34,24 +34,31 @@ class NewItemsLocalStore {
 
   // ─── Songs ────────────────────────────────────────────────────
 
-  Set<int> getKnownSongIds() {
-    return (_localCache.getList(StorageKeys.songsLastKnownIds) ?? <String>[])
-        .map((e) => int.tryParse(e))
-        .whereType<int>()
-        .toSet();
+  Set<int> _knownIds(String key) =>
+      (_localCache.getList(key) ?? const <String>[])
+          .map(int.tryParse)
+          .whereType<int>()
+          .toSet();
+
+  // A filtered view can establish that an item was seen, never that it
+  // disappeared from the entire catalog.
+  Future<void> _remember(String key, Iterable<int> visible) async {
+    final ids = _knownIds(key);
+    final previousCount = ids.length;
+    ids.addAll(visible);
+    if (ids.length == previousCount) return;
+    await _localCache.saveList(key, ids.map((id) => '$id').toList()..sort());
   }
 
-  Future<void> saveKnownSongIds(Set<int> ids) async {
-    await _localCache.saveList(
-      StorageKeys.songsLastKnownIds,
-      ids.map((e) => e.toString()).toList()..sort(),
-    );
-  }
+  Set<int> getKnownSongIds() => _knownIds(StorageKeys.songsLastKnownIds);
+
+  Future<void> rememberSongs(Iterable<int> ids) =>
+      _remember(StorageKeys.songsLastKnownIds, ids);
 
   Set<int> computeNewSongIds(Set<int> currentIds) {
     final known = getKnownSongIds();
     if (known.isEmpty) {
-      saveKnownSongIds(currentIds);
+      rememberSongs(currentIds);
       return <int>{};
     }
     return currentIds.difference(known);
@@ -59,45 +66,21 @@ class NewItemsLocalStore {
 
   // ─── Bible Study ──────────────────────────────────────────────
 
-  Set<int> getKnownTopicIds() {
-    return (_localCache.getList(StorageKeys.bibleStudyLastKnownTopicIds) ??
-            <String>[])
-        .map((e) => int.tryParse(e))
-        .whereType<int>()
-        .toSet();
-  }
+  Future<void> rememberTopics(Iterable<int> ids) =>
+      _remember(StorageKeys.bibleStudyLastKnownTopicIds, ids);
 
-  Future<void> saveKnownTopicIds(Set<int> ids) async {
-    await _localCache.saveList(
-      StorageKeys.bibleStudyLastKnownTopicIds,
-      ids.map((e) => e.toString()).toList()..sort(),
-    );
-  }
-
-  Set<int> getKnownLessonIds() {
-    return (_localCache.getList(StorageKeys.bibleStudyLastKnownLessonIds) ??
-            <String>[])
-        .map((e) => int.tryParse(e))
-        .whereType<int>()
-        .toSet();
-  }
-
-  Future<void> saveKnownLessonIds(Set<int> ids) async {
-    await _localCache.saveList(
-      StorageKeys.bibleStudyLastKnownLessonIds,
-      ids.map((e) => e.toString()).toList()..sort(),
-    );
-  }
+  Future<void> rememberLessons(Iterable<int> ids) =>
+      _remember(StorageKeys.bibleStudyLastKnownLessonIds, ids);
 
   ({Set<int> newTopicIds, Set<int> newLessonIds}) computeNewBibleStudyIds({
     required Set<int> currentTopicIds,
     required Set<int> currentLessonIds,
   }) {
-    final knownTopics = getKnownTopicIds();
-    final knownLessons = getKnownLessonIds();
+    final knownTopics = _knownIds(StorageKeys.bibleStudyLastKnownTopicIds);
+    final knownLessons = _knownIds(StorageKeys.bibleStudyLastKnownLessonIds);
     if (knownTopics.isEmpty && knownLessons.isEmpty) {
-      saveKnownTopicIds(currentTopicIds);
-      saveKnownLessonIds(currentLessonIds);
+      rememberTopics(currentTopicIds);
+      rememberLessons(currentLessonIds);
       return (newTopicIds: <int>{}, newLessonIds: <int>{});
     }
     return (

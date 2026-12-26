@@ -129,6 +129,7 @@ void main() {
 
   for (final link in [
     'https://icoc.netlify.app/songbook?lang=uk',
+    'https://icoc.netlify.app/songbook/?lang=uk',
     'https://example.org/news'
   ]) {
     testWidgets('A notification opens $link and keeps its target',

@@ -7,7 +7,6 @@ import 'package:icoc/domain/model/songs/song_model.dart';
 import 'package:icoc/core/helpers/language_display_helper.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/favorite_song_status_bloc/favorite_songs_status_bloc.dart';
-import 'package:icoc/presentation/bloc/favorite_songs_list_bloc/favorite_songs_bloc.dart';
 import 'package:icoc/core/helpers/extract_text_from_html.dart';
 import 'package:icoc/presentation/bloc/songs_bloc/songs_bloc.dart';
 import 'package:icoc/core/routes/app_routes.dart';
@@ -169,34 +168,32 @@ class _OneSongScreenState extends State<OneSongScreen>
             if (!_changingFavorite || state is FavoriteSongStatusLoadingState)
               return;
             _changingFavorite = false;
-            if (state is GetFavoriteSongStatusSuccessState) {
-              getIt<FavoriteSongsListBloc>()
-                  .add(const FavoriteSongsEvent.getRequested());
-            } else if (state is FavoriteSongStatusErrorState) {
+            if (state is FavoriteSongStatusErrorState) {
               AppToast.show(context,
                   title: 'Favorites'.tr(), body: state.message);
               _requestFavorite();
             }
           },
           builder: (context, state) {
-            return state.maybeWhen(
-              success: (isFavorite) => IconButton(
-                tooltip: isFavorite
-                    ? 'delete from favorites'.tr()
-                    : 'to favorite'.tr(),
-                color:
-                    isFavorite ? Theme.of(context).colorScheme.primary : null,
-                icon: Icon(
-                  isFavorite ? Icons.favorite : Icons.favorite_border,
-                ),
-                onPressed: () {
-                  _changingFavorite = true;
-                  getIt<FavoriteSongStatusBloc>().add(
-                      FavoriteSongStatusEvent.setStatusRequested(
-                          id: songId, isFavorite: !isFavorite));
-                },
+            if (state is! GetFavoriteSongStatusSuccessState ||
+                state.id != songId) {
+              return const Icon(Icons.favorite_border);
+            }
+            final isFavorite = state.isFavorite;
+            return IconButton(
+              tooltip: isFavorite
+                  ? 'delete from favorites'.tr()
+                  : 'to favorite'.tr(),
+              color: isFavorite ? Theme.of(context).colorScheme.primary : null,
+              icon: Icon(
+                isFavorite ? Icons.favorite : Icons.favorite_border,
               ),
-              orElse: () => const Icon(Icons.favorite_border),
+              onPressed: () {
+                _changingFavorite = true;
+                getIt<FavoriteSongStatusBloc>().add(
+                    FavoriteSongStatusEvent.setStatusRequested(
+                        id: songId, isFavorite: !isFavorite));
+              },
             );
           },
         ),

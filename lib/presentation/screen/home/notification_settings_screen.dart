@@ -20,12 +20,7 @@ class NotificationSettingsScreen extends StatefulWidget {
 class _NotificationSettingsScreenState
     extends State<NotificationSettingsScreen> {
   late final NotificationSettingsBloc _bloc;
-  final topics = const [
-    NotificationTopic.songbook,
-    NotificationTopic.insights,
-    NotificationTopic.biblestudy,
-    NotificationTopic.video,
-  ];
+  final topics = NotificationTopic.values;
   bool _notificationsDenied = false;
   bool _canOpenSettings = false;
   final _settingsUri = Uri.parse('app-settings:');

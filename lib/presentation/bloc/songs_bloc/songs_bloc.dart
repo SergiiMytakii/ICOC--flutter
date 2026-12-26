@@ -164,8 +164,7 @@ class SongsBloc extends Bloc<SongsEvent, SongsState> {
     if (!loadedState.newSongIds.contains(songId)) return;
 
     final updatedNewIds = Set<int>.from(loadedState.newSongIds)..remove(songId);
-    final known = _newItemsStore.getKnownSongIds()..add(songId);
-    await _newItemsStore.saveKnownSongIds(known);
+    await _newItemsStore.rememberSongs([songId]);
     if (!identical(loadedState, state)) return;
     emit(loadedState.copyWith(
       unreadCount: updatedNewIds.length,
@@ -181,9 +180,8 @@ class SongsBloc extends Bloc<SongsEvent, SongsState> {
     if (loadedState == null) return;
 
     // Search results and language filters expose only part of the catalog.
-    final known = _newItemsStore.getKnownSongIds()
-      ..addAll(loadedState.songs.map((song) => song.id));
-    await _newItemsStore.saveKnownSongIds(known);
+    await _newItemsStore
+        .rememberSongs(loadedState.songs.map((song) => song.id));
 
     if (!identical(loadedState, state) || loadedState.unreadCount == 0) return;
     emit(loadedState.copyWith(unreadCount: 0));

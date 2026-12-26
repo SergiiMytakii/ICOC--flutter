@@ -24,9 +24,9 @@ class _BottomSheetBibleStudyFilterState
     return LanguageFilterSheet(
       languages: handler.languages,
       onChanged: (languages) async {
-        await handler.saveAllLanguages(languages);
+        await handler.saveVisibleLanguages(languages);
         unawaited(getIt<PushNotificationService>()
-            .syncTopicLangSubscriptionsFor('biblestudy', languages));
+            .syncTopicLangSubscriptionsFor('biblestudy', handler.preferences));
         getIt<BibleStudyBloc>().add(const BibleStudyEvent.listRequested());
         if (mounted) setState(() {});
       },

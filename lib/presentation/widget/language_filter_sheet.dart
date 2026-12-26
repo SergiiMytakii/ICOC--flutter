@@ -25,12 +25,14 @@ class LanguageFilterSheet extends StatelessWidget {
     required this.languages,
     required this.onChanged,
     this.onlyOne = false,
+    this.showNotificationHint = true,
     this.actions,
   });
 
   final Map<String, dynamic> languages;
   final ValueChanged<Map<String, dynamic>> onChanged;
   final bool onlyOne;
+  final bool showNotificationHint;
   final Widget? actions;
 
   @override
@@ -67,7 +69,8 @@ class LanguageFilterSheet extends StatelessWidget {
       children: [
         Text('Filter languages'.tr(),
             textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
-        if (languages.isNotEmpty) const LanguageNotificationHint(),
+        if (showNotificationHint && languages.isNotEmpty)
+          const LanguageNotificationHint(),
         if (languages.isEmpty)
           Text('There is nothing here yet!'.tr(), textAlign: TextAlign.center)
         else if (onlyOne)

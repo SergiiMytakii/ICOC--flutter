@@ -12,6 +12,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:icoc/core/constants.dart';
 import 'package:icoc/core/errors/failures.dart';
 import 'package:icoc/core/user_languages.dart';
+import 'package:icoc/core/notifications/push_notification_service.dart';
+import 'package:icoc/core/routes/app_router.dart';
+import 'package:icoc/presentation/screen/q&a/widget/bottom_sheet_q&a_filter.dart';
+import 'package:icoc/presentation/widget/language_filter_sheet.dart';
+import 'package:icoc/presentation/screen/bible_study/widget/bottom_sheet_bible_study_filter.dart';
+import 'package:icoc/presentation/screen/video/widget/bottom_sheet_video_filter.dart';
 import 'package:icoc/core/user_state/new_items_local_store.dart';
 import 'package:icoc/domain/data_sources/local/local_cache.dart';
 import 'package:icoc/domain/model/bible_study/bible_study.dart';
@@ -32,6 +38,7 @@ import 'package:icoc/injection.dart';
 import 'package:icoc/main.dart' as app;
 import 'package:icoc/presentation/bloc/bible_study_bloc/bible_study_bloc.dart';
 import 'package:icoc/presentation/bloc/favorite_song_status_bloc/favorite_songs_status_bloc.dart';
+import 'package:icoc/presentation/bloc/favorite_songs_list_bloc/favorite_songs_bloc.dart';
 import 'package:icoc/presentation/bloc/font_size_bloc/font_size_bloc.dart';
 import 'package:icoc/presentation/bloc/notifications_bloc/notifications_bloc.dart';
 import 'package:icoc/presentation/bloc/songs_bloc/songs_bloc.dart';
@@ -59,6 +66,32 @@ class ReloadRepo extends Repo {
   }
 }
 
+class WritableFavorites extends Repo {
+  final ids = <int>{};
+  final pending = Completer<void>();
+  @override
+  Future<Either<Failure, bool>> setFavoriteSong(int id, bool fav) async {
+    if (fav) {
+      await pending.future;
+      ids.add(id);
+    } else {
+      ids.remove(id);
+    }
+    return const Right(true);
+  }
+
+  @override
+  Future<Either<Failure, Set<int>>> getFavoriteSongs() async => Right({...ids});
+}
+
+class DelayedFavorites extends Repo {
+  final first = Completer<Either<Failure, bool>>();
+
+  @override
+  Future<Either<Failure, bool>> getFavoriteSongStatus(int id) =>
+      id == 11 ? first.future : super.getFavoriteSongStatus(id);
+}
+
 class CountRepo extends Repo {
   int count = 0;
   @override
@@ -77,15 +110,32 @@ class Lock extends Fake implements WakelockPlusPlatformInterface {
 }
 
 class Studies extends Fake implements BibleStudyRepository {
+  List<Languages> available = [Languages.en, Languages.ru];
   @override
   Future<Either<Failure, List<BibleStudy>>> getBibleStudyList() async => Right([
-        for (final l in [Languages.en, Languages.ru])
+        for (final l in available)
           BibleStudy.defaultBibleStudy.copyWith(id: l.index, lang: l, lessons: [
             Lesson(
                 id: 1,
                 title: 'Lesson-${l.name}',
                 text: '<p>Hello</p><p>John 3:16</p>')
           ])
+      ]);
+}
+
+class HistoryStudies extends Studies {
+  bool includeNew = false;
+
+  @override
+  Future<Either<Failure, List<BibleStudy>>> getBibleStudyList() async => Right([
+        for (final l in [Languages.en, Languages.ru])
+          BibleStudy.defaultBibleStudy.copyWith(
+            id: l.index,
+            lang: l,
+            lessons: [Lesson.defaultLesson.copyWith(id: 100 + l.index)],
+          ),
+        if (includeNew)
+          BibleStudy.defaultBibleStudy.copyWith(id: 200, lang: Languages.en),
       ]);
 }
 
@@ -120,6 +170,20 @@ class Cache extends Fake implements LocalCache {
   double getDouble(String k) => 10;
 }
 
+class TopicRecorder extends PushNotificationService {
+  TopicRecorder(super.localCache);
+  final subscribed = <String>{};
+
+  @override
+  Future<void> subscribeTopicSafe(String topic) async {
+    subscribed.add(topic);
+  }
+
+  @override
+  Future<bool> unsubscribeTopicSafe(String topic) async =>
+      subscribed.remove(topic);
+}
+
 class Messages extends Fake implements NotificationsRepository {
   @override
   Future<Either<Failure, List<NotificationsModel>>> getNotifications() async =>
@@ -151,6 +215,7 @@ class Questions extends Fake implements QandARepository {
 }
 
 class Catalog extends Fake implements VideoRepository {
+  List<Languages> available = [Languages.en, Languages.ru];
   @override
   Future<Either<Failure, List<YoutubeVideo>>> fetchVideosFromPlaylist(
           String id) async =>
@@ -163,7 +228,7 @@ class Catalog extends Fake implements VideoRepository {
 
   @override
   Future<Either<Failure, List<Playlist>>> getVideoList() async => Right([
-        for (final l in [Languages.en, Languages.ru])
+        for (final l in available)
           Playlist(
               id: l.index,
               title: 'catalog-${l.name}',
@@ -220,6 +285,89 @@ void main() {
     app.locale = oldLocale;
     await getIt.reset();
   });
+  test('video keeps user choices across an empty or partial catalog', () async {
+    final catalog = Catalog();
+    final handler = VideosUserLanguagesHandler(cache);
+    await handler.saveAllLanguages({'en': false, 'ru': true});
+    final bloc = VideoBloc(catalog, handler);
+    addTearDown(bloc.close);
+    Future<VideoState> load(List<Languages> available) async {
+      catalog.available = available;
+      bloc.add(const VideoEvent.listRequested());
+      return bloc.stream.firstWhere((s) => s is! VideoLoadingState);
+    }
+
+    expect(await load([]), isA<VideoEmptyState>());
+    expect(VideosUserLanguagesHandler(cache).getActiveLanguages(), {'ru'});
+    final partial = await load([Languages.en]) as GetVideoListSuccessState;
+    expect(partial.topics.single.lang, Languages.en);
+    final full =
+        await load([Languages.en, Languages.ru]) as GetVideoListSuccessState;
+    expect(full.topics.single.lang, Languages.ru);
+  });
+
+  test('study restores the saved selection after temporary unavailability',
+      () async {
+    final repo = Studies()..available = [];
+    final handler = BibleStudyUserLanguagesHandler(cache);
+    await handler.saveAllLanguages({'en': false, 'ru': true});
+    final bloc = BibleStudyBloc(repo, handler, NewItemsLocalStore(cache));
+    addTearDown(bloc.close);
+    bloc.add(const BibleStudyEvent.listRequested());
+    await bloc.stream.firstWhere((s) => s is BibleStudyEmptyState);
+    expect(BibleStudyUserLanguagesHandler(cache).getActiveLanguages(), {'ru'});
+    repo.available = [Languages.en, Languages.ru];
+    bloc.add(const BibleStudyEvent.listRequested());
+    final state =
+        await bloc.stream.firstWhere((s) => s is GetBibleStudyListSuccessState)
+            as GetBibleStudyListSuccessState;
+    expect(state.topics.single.lang, Languages.ru);
+  });
+
+  for (final topic in ['video', 'biblestudy']) {
+    testWidgets('editing a partial $topic filter keeps hidden choices in sync',
+        (t) async {
+      final service = TopicRecorder(cache);
+      getIt.registerSingleton<PushNotificationService>(service);
+      const available = [Languages.en, Languages.uk];
+      final CatalogLanguages handler;
+      final Widget filter;
+      if (topic == 'video') {
+        final videos =
+            getIt.registerSingleton(VideosUserLanguagesHandler(cache));
+        final bloc = getIt.registerSingleton(
+            VideoBloc(Catalog()..available = available, videos));
+        addTearDown(bloc.close);
+        handler = videos;
+        filter = const BottomSheetVideoFilter();
+      } else {
+        final study =
+            getIt.registerSingleton(BibleStudyUserLanguagesHandler(cache));
+        final bloc = getIt.registerSingleton(BibleStudyBloc(
+            Studies()..available = available,
+            study,
+            NewItemsLocalStore(cache)));
+        addTearDown(bloc.close);
+        handler = study;
+        filter = const BottomSheetBibleStudyFilter();
+      }
+      await handler.saveAllLanguages({'en': true, 'ru': true});
+      await handler.filterCatalog(available, (lang) => lang.name);
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: filter)));
+      expect(find.byKey(const ValueKey('ru')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('uk')));
+      await t.pumpAndSettle();
+      expect(handler.getActiveLanguages(), {'en', 'uk'});
+      final restored = topic == 'video'
+          ? VideosUserLanguagesHandler(cache)
+          : BibleStudyUserLanguagesHandler(cache);
+      await restored.filterCatalog(['en', 'ru', 'uk'], (code) => code);
+      expect(restored.getActiveLanguages(), {'en', 'ru', 'uk'});
+      expect(service.subscribed,
+          {'$topic-lang-en', '$topic-lang-uk', '$topic-lang-ru'});
+    });
+  }
+
   test('first video request uses locale loaded after dependency setup',
       () async {
     final h = VideosUserLanguagesHandler(cache);
@@ -252,6 +400,63 @@ void main() {
     expect(find.text('EN +1'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
+  testWidgets('Q&A filters content without promising or scheduling pushes',
+      (t) async {
+    final handler = getIt.registerSingleton(QandAUserLanguagesHandler(cache));
+    await handler.saveAllLanguages({'en': true, 'ru': false});
+    final bloc = getIt.registerSingleton(QandABloc(Questions(), handler));
+    addTearDown(bloc.close);
+    await t.pumpWidget(
+        const MaterialApp(home: Scaffold(body: BottomSheetQandAFilter())));
+    expect(find.byType(LanguageNotificationHint), findsNothing);
+    await t.tap(find.byKey(const ValueKey('ru')));
+    await t.pumpAndSettle();
+    expect(handler.getActiveLanguages(), {'ru'});
+    expect(bloc.state, isA<GetQandASuccessState>());
+  });
+
+  test('push opens an ICOC song link with its translation and refreshes songs',
+      () async {
+    final messages = getIt.registerSingleton(NotificationsBloc(Messages()));
+    final songs = getIt.registerSingleton(SongsBloc(
+        Repo(), SongsUserLanguagesHandler(cache), NewItemsLocalStore(cache)));
+    addTearDown(messages.close);
+    addTearDown(songs.close);
+    final service = PushNotificationService(cache);
+    const path = '/songbook/songs/12?lang=uk';
+    final loaded = songs.stream.firstWhere((s) => s is GetSongsSuccessState);
+    service.openNotification({'link': '$ICOC_WEB_PAGE$path'});
+    await loaded;
+    expect(router.routeInformationProvider.value.uri.toString(), path);
+    service.openNotification({'link': '$ICOC_WEB_PAGE/songbook/?lang=uk'});
+    expect(router.routeInformationProvider.value.uri.toString(),
+        '/songbook?lang=uk');
+  });
+
+  test('push keeps general, external and unknown destinations in the inbox',
+      () async {
+    final messages = getIt.registerSingleton(NotificationsBloc(Messages()));
+    addTearDown(messages.close);
+    final service = PushNotificationService(cache);
+    for (final data in [
+      {'topic': 'general-lang-uk', 'link': '/settings'},
+      {'link': 'https://example.org/songbook'},
+      {'link': 'https://icoc.netlify.app/video/unknown'},
+      {'link': 'https://[bad'},
+      {'link': 'https://icoc.netlify.app/video/listvideos/%FF'},
+      {'link': 'https://icoc.netlify.app/songbook/songs/12?lang=%FF'},
+      {'link': 123},
+    ]) {
+      service.openNotification({'link': 'settings'});
+      expect(router.routeInformationProvider.value.uri.path, '/settings');
+      service.openNotification(data);
+      expect(router.routeInformationProvider.value.uri.path, '/notifications');
+    }
+    service.openNotification({'link': '/settings'},
+        from: '/topics/general-lang-en');
+    expect(router.routeInformationProvider.value.uri.path, '/notifications');
+  });
+
   testWidgets('reading is explicit and preserves previous notification IDs',
       (t) async {
     cache.lists[StorageKeys.notifications] = ['older'];
@@ -312,8 +517,53 @@ void main() {
     expect(items.map((n) => n.notifications.single.lang), ['en', 'ru']);
     expect(localized.notifications, hasLength(2));
   });
+  FavoriteSongStatusBloc favoriteStatus(Repo repo) {
+    final list = FavoriteSongsListBloc(repo, SongsUserLanguagesHandler(cache));
+    addTearDown(list.close);
+    return FavoriteSongStatusBloc(repo, list);
+  }
+
+  test('late favorite status cannot override the next song', () async {
+    final repo = DelayedFavorites();
+    final bloc = favoriteStatus(repo);
+    bloc.add(const FavoriteSongStatusEvent.statusRequested(id: 11));
+    await bloc.stream.firstWhere((s) => s is FavoriteSongStatusLoadingState);
+    bloc.add(const FavoriteSongStatusEvent.statusRequested(id: 12));
+    final current = await bloc.stream
+        .firstWhere((s) => s is GetFavoriteSongStatusSuccessState);
+    expect((current as GetFavoriteSongStatusSuccessState).isFavorite, isFalse);
+    repo.first.complete(const Right(true));
+    await bloc.close();
+    expect(bloc.state, current);
+  });
+
+  test('late save refreshes favorites without changing the open song',
+      () async {
+    final repo = WritableFavorites();
+    final list = FavoriteSongsListBloc(repo, SongsUserLanguagesHandler(cache));
+    final bloc = FavoriteSongStatusBloc(repo, list);
+    addTearDown(list.close);
+    addTearDown(bloc.close);
+    bloc.add(const FavoriteSongStatusEvent.setStatusRequested(
+        id: 11, isFavorite: true));
+    await bloc.stream.firstWhere((s) => s is FavoriteSongStatusLoadingState);
+    bloc.add(const FavoriteSongStatusEvent.statusRequested(id: 12));
+    await bloc.stream.firstWhere((s) => s is GetFavoriteSongStatusSuccessState);
+    final added =
+        list.stream.firstWhere((s) => s is GetFavoriteSongsSuccessState);
+    repo.pending.complete();
+    expect(((await added) as GetFavoriteSongsSuccessState).songs.single.id, 11);
+    expect(bloc.state,
+        const FavoriteSongStatusState.success(id: 12, isFavorite: false));
+
+    final removed =
+        list.stream.firstWhere((s) => s is GetFavoriteSongsSuccessState);
+    expect(await bloc.saveFavorite(11, false), isNull);
+    expect(((await removed) as GetFavoriteSongsSuccessState).songs, isEmpty);
+  });
+
   test('failed favorite write cannot confirm success', () async {
-    final b = FavoriteSongStatusBloc(Repo());
+    final b = favoriteStatus(Repo());
     addTearDown(b.close);
     b.add(const FavoriteSongStatusEvent.setStatusRequested(
         id: 12, isFavorite: true));
@@ -337,6 +587,33 @@ void main() {
     await bloc.close();
     expect(bloc.state, const SongsState.empty());
     expect(bloc.allSongs, isEmpty);
+  });
+
+  test('study history survives a language round trip and detects new topics',
+      () async {
+    final repo = HistoryStudies();
+    final handler = BibleStudyUserLanguagesHandler(cache);
+    final bloc = BibleStudyBloc(repo, handler, NewItemsLocalStore(cache));
+    addTearDown(bloc.close);
+
+    Future<GetBibleStudyListSuccessState> load(String lang) async {
+      await handler.saveAllLanguages({lang: true});
+      bloc.add(const BibleStudyEvent.listRequested());
+      return await bloc.stream
+              .firstWhere((s) => s is GetBibleStudyListSuccessState)
+          as GetBibleStudyListSuccessState;
+    }
+
+    expect((await load('en')).unreadCount, 0);
+    expect((await load('ru')).unreadCount, 2);
+    bloc.add(const BibleStudyEvent.screenOpened());
+    await bloc.stream.firstWhere(
+        (s) => s is GetBibleStudyListSuccessState && s.unreadCount == 0);
+    repo.includeNew = true;
+    final back = await load('en');
+    expect(back.newTopicIds, {200});
+    expect(back.newLessonIds, isEmpty);
+    expect(back.unreadCount, 1);
   });
 
   test('number search preserves the known songs', () async {
@@ -384,7 +661,7 @@ void main() {
   testWidgets('share extra chord tab', (t) async {
     final h = SongsUserLanguagesHandler(cache);
     final b = SongsBloc(Repo(), h, NewItemsLocalStore(cache));
-    final status = FavoriteSongStatusBloc(Repo());
+    final status = favoriteStatus(Repo());
     getIt.registerSingleton(status);
     getIt.registerSingleton(b);
     const v =
@@ -494,7 +771,7 @@ void main() {
     getIt.registerSingleton(h);
     final repo = CountRepo();
     final b = SongsBloc(repo, h, NewItemsLocalStore(cache));
-    final status = FavoriteSongStatusBloc(repo);
+    final status = favoriteStatus(repo);
     getIt.registerSingleton(status);
     getIt.registerSingleton(b);
     b.add(const SongsEvent.songsRequested());

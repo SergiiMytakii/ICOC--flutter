@@ -4,7 +4,6 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:icoc/core/helpers/app_toast.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/favorite_song_status_bloc/favorite_songs_status_bloc.dart';
-import 'package:icoc/presentation/bloc/favorite_songs_list_bloc/favorite_songs_bloc.dart';
 
 class DeleteFromFavorites extends StatelessWidget {
   DeleteFromFavorites({
@@ -48,9 +47,6 @@ Future<void> _setFavorite(
     BuildContext context, int songId, bool favorite) async {
   final failure =
       await getIt<FavoriteSongStatusBloc>().saveFavorite(songId, favorite);
-  if (failure == null) {
-    getIt<FavoriteSongsListBloc>().add(const FavoriteSongsEvent.getRequested());
-  }
   if (context.mounted && (favorite || failure != null)) {
     AppToast.show(context,
         title: 'Favorites'.tr(),

@@ -3,7 +3,6 @@ import 'package:icoc/core/user_languages.dart';
 import 'package:icoc/core/user_state/new_items_local_store.dart';
 import 'package:icoc/domain/model/bible_study/bible_study.dart';
 import 'package:icoc/domain/repository/bible_study_repository.dart';
-import 'package:icoc/main.dart';
 import 'package:injectable/injectable.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -44,8 +43,8 @@ class BibleStudyBloc extends Bloc<BibleStudyEvent, BibleStudyState> {
     if (s == null || !s.newTopicIds.contains(topicId)) return;
 
     final updatedTopicIds = Set<int>.from(s.newTopicIds)..remove(topicId);
-    final known = _newItemsStore.getKnownTopicIds()..add(topicId);
-    await _newItemsStore.saveKnownTopicIds(known);
+    await _newItemsStore.rememberTopics([topicId]);
+    if (!identical(s, state)) return;
     emit(s.copyWith(
       unreadCount: updatedTopicIds.length + s.newLessonIds.length,
       newTopicIds: updatedTopicIds,
@@ -58,8 +57,8 @@ class BibleStudyBloc extends Bloc<BibleStudyEvent, BibleStudyState> {
     if (s == null || !s.newLessonIds.contains(lessonId)) return;
 
     final updatedLessonIds = Set<int>.from(s.newLessonIds)..remove(lessonId);
-    final known = _newItemsStore.getKnownLessonIds()..add(lessonId);
-    await _newItemsStore.saveKnownLessonIds(known);
+    await _newItemsStore.rememberLessons([lessonId]);
+    if (!identical(s, state)) return;
     emit(s.copyWith(
       unreadCount: s.newTopicIds.length + updatedLessonIds.length,
       newLessonIds: updatedLessonIds,
@@ -76,10 +75,10 @@ class BibleStudyBloc extends Bloc<BibleStudyEvent, BibleStudyState> {
     final allTopicIds = loadedState.topics.map((t) => t.id).toSet();
     final allLessonIds =
         loadedState.topics.expand((t) => t.lessons).map((l) => l.id).toSet();
-    await _newItemsStore.saveKnownTopicIds(allTopicIds);
-    await _newItemsStore.saveKnownLessonIds(allLessonIds);
+    await _newItemsStore.rememberTopics(allTopicIds);
+    await _newItemsStore.rememberLessons(allLessonIds);
 
-    if (loadedState.unreadCount == 0) return;
+    if (!identical(loadedState, state) || loadedState.unreadCount == 0) return;
     emit(loadedState.copyWith(unreadCount: 0));
   }
 
@@ -93,9 +92,8 @@ class BibleStudyBloc extends Bloc<BibleStudyEvent, BibleStudyState> {
       (failure) => emit(BibleStudyState.error(failure.toUserFriendlyMessage())),
       (topics) async {
         allTopics = topics;
-        await updateStoredLanguages(allTopics, bibleStudyUserLanguagesHandler);
-        final List<BibleStudy> filteredTopics =
-            await filterByLanguages(allTopics, bibleStudyUserLanguagesHandler);
+        final filteredTopics = await bibleStudyUserLanguagesHandler
+            .filterCatalog(topics, (topic) => topic.lang.name);
         if (filteredTopics.isNotEmpty) {
           final currentTopicIds = filteredTopics.map((t) => t.id).toSet();
           final currentLessonIds =
@@ -117,43 +115,4 @@ class BibleStudyBloc extends Bloc<BibleStudyEvent, BibleStudyState> {
       },
     );
   }
-}
-
-Future<void> updateStoredLanguages(List<BibleStudy> bibleStudies,
-    BibleStudyUserLanguagesHandler bibleStudyUserLanguagesHandler) async {
-  final activeLanguages = bibleStudyUserLanguagesHandler.getActiveLanguages();
-  final updatedLanguages = {
-    for (final study in bibleStudies)
-      study.lang.name: activeLanguages.contains(study.lang.name),
-  };
-
-  if (updatedLanguages.isNotEmpty && !updatedLanguages.containsValue(true)) {
-    final defaultLanguage = updatedLanguages.containsKey(locale)
-        ? locale
-        : updatedLanguages.keys.first;
-    updatedLanguages[defaultLanguage] = true;
-  }
-
-  await bibleStudyUserLanguagesHandler.saveAllLanguages(updatedLanguages);
-}
-
-Future<List<BibleStudy>> filterByLanguages(List<BibleStudy> topics,
-    BibleStudyUserLanguagesHandler bibleStudyUserLanguagesHandler) async {
-  final activeLanguages = bibleStudyUserLanguagesHandler.getActiveLanguages();
-
-  final filteredTopics = topics
-      .where((topic) => activeLanguages.contains(topic.lang.name))
-      .toList();
-
-  filteredTopics.sort((a, b) {
-    if (a.lang.name == locale && b.lang.name != locale) {
-      return -1; // put primary lang first
-    } else if (a.lang.name != locale && b.lang.name == locale) {
-      return 1;
-    } else {
-      return a.lang.name
-          .compareTo(b.lang.name); // Sort other langs alphabetically
-    }
-  });
-  return filteredTopics;
 }

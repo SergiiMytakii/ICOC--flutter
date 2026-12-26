@@ -35,38 +35,86 @@ abstract class UserLanguagesHandler {
   }
 }
 
+abstract class CatalogLanguages extends UserLanguagesHandler {
+  final String _key;
+  late Map<String, dynamic> _preferences;
+  Map<String, dynamic> get preferences => Map.unmodifiable(_preferences);
+
+  CatalogLanguages(LocalCache cache, this._key) : super(cache) {
+    _preferences = cache.getMap(_key) ?? {};
+    languages = Map.of(_preferences);
+  }
+
+  /// A partial catalog can change what we display, not what the user chose.
+  Future<List<T>> filterCatalog<T>(
+    List<T> items,
+    String Function(T) languageOf,
+  ) async {
+    final available = {
+      for (final code in items.map(languageOf))
+        code: _preferences[code] == true,
+    };
+    if (available.isNotEmpty && !available.containsValue(true)) {
+      available[available.containsKey(locale) ? locale : available.keys.first] =
+          true;
+    }
+    languages = Map<String, dynamic>.of(available);
+    if (available.isNotEmpty && !_preferences.containsValue(true)) {
+      await saveAllLanguages(languages);
+    }
+    final visible =
+        items.where((item) => available[languageOf(item)] == true).toList();
+    visible.sort((a, b) {
+      final left = languageOf(a);
+      final right = languageOf(b);
+      if (left == right) return 0;
+      if (left == locale) return -1;
+      if (right == locale) return 1;
+      return left.compareTo(right);
+    });
+    return visible;
+  }
+
+  @override
+  Future<void> saveAllLanguages(Map<String, dynamic> updatedLanguages) {
+    languages = Map.of(updatedLanguages);
+    return _savePreferences(languages);
+  }
+
+  // The filter can only change the languages currently on screen.
+  Future<void> saveVisibleLanguages(Map<String, dynamic> visible) {
+    languages = Map.of(visible);
+    return _savePreferences({..._preferences, ...languages});
+  }
+
+  Future<void> _savePreferences(Map<String, dynamic> selection) {
+    _preferences = Map.of(selection);
+    return _localCache.saveMap(_key, _preferences);
+  }
+
+  @override
+  Future<void> addLanguage(String lang, bool isActive) =>
+      saveVisibleLanguages({...languages, lang: isActive});
+
+  @override
+  Future<void> updateLanguage(String lang, bool isActive) =>
+      addLanguage(lang, isActive);
+}
+
 @dev
 @prod
 @singleton
-class BibleStudyUserLanguagesHandler extends UserLanguagesHandler {
-  BibleStudyUserLanguagesHandler(super._localCache) {
-    final cachedLanguages = _localCache.getMap(StorageKeys.bibleStudyLanguages);
-    if (cachedLanguages == null || cachedLanguages.isEmpty) {
-      // Start with empty map - languages will be populated from actual database content
-      languages = <String, dynamic>{};
-    } else {
-      languages.addAll(cachedLanguages);
-    }
-  }
+class BibleStudyUserLanguagesHandler extends CatalogLanguages {
+  BibleStudyUserLanguagesHandler(LocalCache cache)
+      : super(cache, StorageKeys.bibleStudyLanguages);
+}
 
-  @override
-  Future<void> addLanguage(String lang, bool isActive) async {
-    super.addLanguage(lang, isActive);
-    _localCache.saveMap(StorageKeys.bibleStudyLanguages, languages);
-  }
-
-  @override
-  Future<void> updateLanguage(String lang, bool isActive) async {
-    super.updateLanguage(lang, isActive);
-    _localCache.saveMap(StorageKeys.bibleStudyLanguages, languages);
-  }
-
-  @override
-  Future<void> saveAllLanguages(Map<String, dynamic> updatedLanguages) async {
-    super.saveAllLanguages(updatedLanguages);
-    await _localCache.saveMap(
-        StorageKeys.bibleStudyLanguages, updatedLanguages);
-  }
+@dev
+@prod
+@singleton
+class VideosUserLanguagesHandler extends CatalogLanguages {
+  VideosUserLanguagesHandler(LocalCache cache)
+      : super(cache, StorageKeys.videosAllLanguages);
 }
 
 @dev
@@ -102,36 +150,6 @@ class QandAUserLanguagesHandler extends UserLanguagesHandler {
   Future<void> saveAllLanguages(Map<String, dynamic> updatedLanguages) async {
     super.saveAllLanguages(updatedLanguages);
     await _localCache.saveMap(StorageKeys.qAndALanguages, updatedLanguages);
-  }
-}
-
-@dev
-@prod
-@singleton
-class VideosUserLanguagesHandler extends UserLanguagesHandler {
-  VideosUserLanguagesHandler(super._localCache) {
-    final cachedLanguages = _localCache.getMap(StorageKeys.videosAllLanguages);
-    // The interface locale is resolved after dependency registration.
-    // Only the catalog can choose a supported default when nothing was saved.
-    if (cachedLanguages != null) languages.addAll(cachedLanguages);
-  }
-
-  @override
-  Future<void> addLanguage(String lang, bool isActive) async {
-    super.addLanguage(lang, isActive);
-    _localCache.saveMap(StorageKeys.videosAllLanguages, languages);
-  }
-
-  @override
-  Future<void> updateLanguage(String lang, bool isActive) async {
-    super.updateLanguage(lang, isActive);
-    _localCache.saveMap(StorageKeys.videosAllLanguages, languages);
-  }
-
-  @override
-  Future<void> saveAllLanguages(Map<String, dynamic> updatedLanguages) async {
-    super.saveAllLanguages(updatedLanguages);
-    await _localCache.saveMap(StorageKeys.videosAllLanguages, updatedLanguages);
   }
 }
 

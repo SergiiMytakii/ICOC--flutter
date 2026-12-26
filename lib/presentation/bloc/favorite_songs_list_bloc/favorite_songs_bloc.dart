@@ -14,6 +14,7 @@ part 'favorite_songs_bloc.freezed.dart';
 @singleton
 class FavoriteSongsListBloc
     extends Bloc<FavoriteSongsEvent, FavoriteSongsState> {
+  int _revision = 0;
   final SongsRepository songsRepositoryImpl;
   final SongsUserLanguagesHandler songsUserLanguagesHandler;
 
@@ -31,8 +32,10 @@ class FavoriteSongsListBloc
     FavoriteSongsListRequested event,
     Emitter<FavoriteSongsState> emit,
   ) async {
+    final revision = ++_revision;
     emit(const FavoriteSongsState.loading());
     final favoriteSongsResult = await songsRepositoryImpl.getFavoriteSongs();
+    if (revision != _revision) return;
     return favoriteSongsResult.fold(
       (failure) {
         emit(FavoriteSongsState.error(failure.toUserFriendlyMessage()));
@@ -41,6 +44,7 @@ class FavoriteSongsListBloc
         if (favoriteSongsIds.isNotEmpty) {
           final songsResult = await songsRepositoryImpl.getSongs();
 
+          if (revision != _revision) return;
           return songsResult.fold(
             (failure) {
               emit(FavoriteSongsState.error(failure.toUserFriendlyMessage()));
@@ -53,6 +57,7 @@ class FavoriteSongsListBloc
                   favoriteSongs, songsUserLanguagesHandler);
               final orderedSongs =
                   await orderSongs(filteredSongs, songsUserLanguagesHandler);
+              if (revision != _revision) return;
               emit(FavoriteSongsState.success(orderedSongs));
             },
           );

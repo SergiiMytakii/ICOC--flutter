@@ -22,9 +22,9 @@ class _BottomSheetVideoFilterState extends State<BottomSheetVideoFilter> {
     return LanguageFilterSheet(
       languages: handler.languages,
       onChanged: (languages) async {
-        await handler.saveAllLanguages(languages);
+        await handler.saveVisibleLanguages(languages);
         unawaited(getIt<PushNotificationService>()
-            .syncTopicLangSubscriptionsFor('video', languages));
+            .syncTopicLangSubscriptionsFor('video', handler.preferences));
         getIt<VideoBloc>().add(const VideoEvent.listRequested());
         if (mounted) setState(() {});
       },

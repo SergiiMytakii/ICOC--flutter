@@ -30,6 +30,7 @@ class StorageKeys {
   static const String notifications = 'notifications';
   static const String fcmToken = 'fcmToken';
   static const String notificationLangs = 'notificationLangs';
+  static const String retiredQandaSubscriptions = 'retiredQandaSubscriptions';
   static const String notificationTopics = 'notificationTopics';
   static const String videosAllLanguages = 'videosAllLanguages';
   static const String firstAppRunDate = 'firstAppRunDate';

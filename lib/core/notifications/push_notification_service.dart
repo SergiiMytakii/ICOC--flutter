@@ -12,8 +12,10 @@ import 'package:logger/logger.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:icoc/domain/data_sources/local/local_cache.dart';
+import 'package:icoc/domain/model/notifications/notification_topic.dart';
 import 'package:icoc/core/constants.dart';
 import 'package:icoc/core/routes/app_routes.dart';
+import 'package:icoc/core/notifications/notification_link.dart';
 import 'package:icoc/core/routes/app_router.dart';
 import 'package:icoc/injection.dart';
 import 'package:icoc/presentation/bloc/notifications_bloc/notifications_bloc.dart';
@@ -109,11 +111,13 @@ class PushNotificationService {
   }
 
   @protected
-  Future<void> unsubscribeTopicSafe(String topic) async {
+  Future<bool> unsubscribeTopicSafe(String topic) async {
     try {
       await FirebaseMessaging.instance.unsubscribeFromTopic(topic);
+      return true;
     } catch (e, st) {
       log.w('FCM unsubscribe failed for $topic', error: e, stackTrace: st);
+      return false;
     }
   }
 
@@ -129,13 +133,12 @@ class PushNotificationService {
       if (payload != null && payload.isNotEmpty) {
         try {
           final data = json.decode(payload) as Map<String, dynamic>;
-          await _refreshByData(data);
-          await _navigateByData(data);
+          openNotification(data);
           return;
         } catch (_) {}
       }
       getIt<NotificationsBloc>().add(const NotificationsListRequested());
-      router.go(NOTIFICATIONS_SCREEN);
+      router.go('/$NOTIFICATIONS_SCREEN');
     });
     const AndroidNotificationChannel channel = AndroidNotificationChannel(
       _channelId,
@@ -172,12 +175,7 @@ class PushNotificationService {
         try {
           await _localCache.saveString(StorageKeys.fcmToken, t);
           await _syncToken(t);
-          final String? locale = _localCache.getString(StorageKeys.locale);
-          if (locale != null && locale.isNotEmpty) {
-            await subscribeTopicSafe('general-lang-$locale');
-          }
-          unawaited(_syncAllFeatureLanguageTopics());
-          unawaited(_ensureTopicSubscriptionsInitialized());
+          unawaited(syncLanguageSubscriptions());
         } catch (e, st) {
           log.w('Token refresh handler failed', error: e, stackTrace: st);
         }
@@ -185,7 +183,7 @@ class PushNotificationService {
     }
     FirebaseMessaging.onMessage.listen((message) async {
       await _showRemoteMessage(message);
-      _refreshByData(message.data);
+      _refresh(NotificationLink.parse(message.data['link']));
     });
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
       _handleNavigation(message);
@@ -210,6 +208,8 @@ class PushNotificationService {
           if (existingToken == null || existingToken.isEmpty) {
             // No token stored, try to get one
             await _getTokenAndSubscribe(messaging);
+          } else {
+            unawaited(_retireQandaSubscriptions());
           }
         }
         return;
@@ -316,12 +316,7 @@ class PushNotificationService {
         if (token == null) return;
         await _localCache.saveString(StorageKeys.fcmToken, token);
         await _syncToken(token);
-        final String? locale = _localCache.getString(StorageKeys.locale);
-        if (locale != null && locale.isNotEmpty) {
-          await subscribeTopicSafe('general-lang-$locale');
-        }
-        unawaited(_syncAllFeatureLanguageTopics());
-        unawaited(_ensureTopicSubscriptionsInitialized());
+        unawaited(syncLanguageSubscriptions());
       } catch (e, st) {
         if (_isGmsUnavailable(e)) {
           // Common on emulators/simulators without Play Services / APNs
@@ -359,85 +354,46 @@ class PushNotificationService {
               priority: Priority.high),
           iOS: const DarwinNotificationDetails(),
         ),
-        payload: json.encode(message.data),
+        payload: json.encode({
+          ...message.data,
+          if (message.from?.contains('/topics/general') == true)
+            'topic': 'general',
+        }),
       );
     }
   }
 
-  void _handleNavigation(RemoteMessage message) {
-    final data = message.data;
-    _refreshByData(data);
-    _navigateByData(data, from: message.from);
+  void _handleNavigation(RemoteMessage message) =>
+      openNotification(message.data, from: message.from);
+
+  void openNotification(Map<String, dynamic> data, {String? from}) {
+    final link = NotificationLink.parse(data['link']);
+    _refresh(link);
+    final topic = data['topic'];
+    final general = (topic is String && topic.startsWith('general')) ||
+        (from?.contains('/topics/general') ?? false);
+    final route = link.route;
+    router.go(general || route == null || route.path == HOME
+        ? '/$NOTIFICATIONS_SCREEN'
+        : route.toString());
   }
 
-  Future<void> _navigateByData(Map<String, dynamic> data,
-      {String? from}) async {
-    final String topicInData = (data['topic'] ?? '') as String;
-    final bool isGeneralTopic = topicInData.startsWith('general') ||
-        (from != null && from.contains('/topics/general'));
-    if (isGeneralTopic) {
-      router.go('/$NOTIFICATIONS_SCREEN');
-      return;
-    }
-
-    final link = (data['link'] ?? '') as String;
-    if (link.isNotEmpty) {
-      final uri = Uri.parse(link);
-      if (uri.scheme == 'http' || uri.scheme == 'https') {
-        router.go('/$NOTIFICATIONS_SCREEN');
-        return;
-      }
-      final target = link.startsWith('/') ? link : '/$link';
-      final segments = Uri.parse(target).pathSegments;
-      if (segments.isNotEmpty) {
-        final first = segments.first;
-        switch (first) {
-          case 'songbook':
-          case 'qanda':
-          case 'video':
-          case 'biblestudy':
-          case 'insights':
-          case 'notifications':
-          case 'settings':
-          case 'shareapp':
-          case 'termsofuse':
-          case 'aboutapp':
-            router.go(target);
-            return;
-          default:
-            router.go('/$NOTIFICATIONS_SCREEN');
-            return;
-        }
-      }
-      router.go('/$NOTIFICATIONS_SCREEN');
-      return;
-    }
-    router.go('/$NOTIFICATIONS_SCREEN');
-  }
-
-  Future<void> _refreshByData(Map<String, dynamic> data) async {
+  void _refresh(NotificationLink link) {
     getIt<NotificationsBloc>().add(const NotificationsListRequested());
-    final link = (data['link'] ?? '') as String;
-    if (link.isEmpty) return;
-    final uri = Uri.parse(link);
-    final segments = (uri.scheme == 'http' || uri.scheme == 'https')
-        ? uri.pathSegments
-        : Uri.parse(link.startsWith('/') ? link : '/$link').pathSegments;
-    if (segments.isEmpty) return;
-    switch (segments.first) {
-      case 'songbook':
+    switch (link.route?.pathSegments.firstOrNull) {
+      case SONGBOOK:
         getIt<SongsBloc>().add(const SongsEvent.songsRequested());
         break;
-      case 'qanda':
+      case Q_AND_ANSVERS:
         getIt<QandABloc>().add(const QandAEvent.requested());
         break;
-      case 'video':
+      case VIDEO:
         getIt<VideoBloc>().add(const VideoEvent.listRequested());
         break;
-      case 'biblestudy':
+      case BIBLE_STUDY:
         getIt<BibleStudyBloc>().add(const BibleStudyEvent.listRequested());
         break;
-      case 'insights':
+      case INSIGHTS:
         getIt<InsightsBloc>()
             .add(const InsightsEvent.fetchAvailableLanguagesAndPosts());
         break;
@@ -556,47 +512,93 @@ class PushNotificationService {
     await _localCache.saveString(StorageKeys.locale, newLocale);
   }
 
-  Future<void> syncTopicLangSubscriptionsFor(
-      String topic, Map<String, dynamic> activeLanguages) async {
-    final Map<String, bool> topicStates = await getTopicStates();
-    if (topicStates[topic] != true) {
-      return;
-    }
-    final Set<String> toUnsub = activeLanguages.entries
-        .where((e) => e.value == false)
-        .map((e) => e.key)
-        .toSet();
-    final Set<String> toSub = activeLanguages.entries
-        .where((e) => e.value == true)
-        .map((e) => e.key)
-        .toSet();
-    for (final l in toUnsub) {
-      await unsubscribeTopicSafe('$topic-lang-$l');
-    }
-    // print('Unsubscribed from $topic, ${toUnsub.toString()}');
-    for (final l in toSub) {
-      await subscribeTopicSafe('$topic-lang-$l');
-    }
-    print('Subscribed to $topic, ${toSub.toString()}');
-  }
-
-  Future<void> unsubscribeAllLangsForTopic(String topic) async {
-    for (final l in languagesCodes.keys) {
-      await unsubscribeTopicSafe('$topic-lang-$l');
-      // print('Unsubscribed from $topic-lang-$l');
-    }
-  }
-
-  // Topics management
-  static final Set<String> _defaultTopics = {
-    'songbook',
-    'insights',
-    'biblestudy',
-    'general',
-    'updates',
-    'qanda',
-    'video'
+  static final _languageSources = <String, Map<String, dynamic> Function()>{
+    NotificationTopic.songbook.topic: () =>
+        getIt<SongsUserLanguagesHandler>().languages,
+    NotificationTopic.insights.topic: () =>
+        getIt<InsightsUserLanguagesHandler>().languages,
+    NotificationTopic.biblestudy.topic: () =>
+        getIt<BibleStudyUserLanguagesHandler>().preferences,
+    NotificationTopic.video.topic: () =>
+        getIt<VideosUserLanguagesHandler>().preferences,
   };
+  static final _defaultTopics = {
+    ..._languageSources.keys,
+    'general',
+    'updates'
+  };
+
+  Map<String, dynamic> _languagesFor(String topic) {
+    final selection = _languageSources[topic]?.call();
+    if (selection != null && selection.isNotEmpty) return selection;
+    final locale = _localCache.getString(StorageKeys.locale);
+    return {if (locale != null && locale.isNotEmpty) locale: true};
+  }
+
+  // Old clients subscribed both to the base topic and to language topics.
+  // Retry on a subsequent authorized startup if FCM rejected any removal.
+  Future<void> _retireQandaSubscriptions() async {
+    if (_localCache.getBool(StorageKeys.retiredQandaSubscriptions) == true)
+      return;
+    final codes = {
+      ...languagesCodes.keys,
+      ...?_localCache.getMap(StorageKeys.qAndALanguages)?.keys,
+    };
+    var complete = await unsubscribeTopicSafe(Q_AND_ANSVERS);
+    for (final code in codes) {
+      if (!await unsubscribeTopicSafe('$Q_AND_ANSVERS-lang-$code')) {
+        complete = false;
+      }
+    }
+    if (complete) {
+      await _localCache.saveBool(StorageKeys.retiredQandaSubscriptions, true);
+    }
+  }
+
+  Future<void> syncLanguageSubscriptions() async {
+    final states = await getTopicStates();
+    for (final topic in _defaultTopics) {
+      if (states[topic] == true) {
+        await syncTopicLangSubscriptionsFor(topic, _languagesFor(topic));
+      }
+    }
+    await _retireQandaSubscriptions();
+  }
+
+  // A slow subscription from a previous selection must finish before the
+  // next selection or a disable can take effect for the same topic.
+  final _pending = <String, Future<void>>{};
+
+  Future<void> _inOrder(String topic, Future<void> Function() action) {
+    final previous = _pending[topic] ?? Future<void>.value();
+    final work =
+        previous.then((_) => action(), onError: (Object _) => action());
+    _pending[topic] = work;
+    return work.whenComplete(() {
+      if (identical(_pending[topic], work)) _pending.remove(topic);
+    });
+  }
+
+  Future<void> syncTopicLangSubscriptionsFor(
+      String topic, Map<String, dynamic> activeLanguages) {
+    final selection = Map.of(activeLanguages);
+    return _inOrder(topic, () async {
+      if ((await getTopicStates())[topic] != true) return;
+      await _applyLanguages(topic, selection);
+    });
+  }
+
+  Future<void> _applyLanguages(
+      String topic, Map<String, dynamic> languages) async {
+    for (final entry in languages.entries) {
+      if (entry.value == false)
+        await unsubscribeTopicSafe('$topic-lang-${entry.key}');
+    }
+    for (final entry in languages.entries) {
+      if (entry.value == true)
+        await subscribeTopicSafe('$topic-lang-${entry.key}');
+    }
+  }
 
   Future<Map<String, bool>> getTopicStates() async {
     final Map<String, dynamic>? saved =
@@ -609,124 +611,34 @@ class PushNotificationService {
       await _localCache.saveMap(StorageKeys.notificationTopics, defaults);
       return defaults;
     }
-    // Normalize to bool map
-    final Map<String, bool> normalized = {
-      for (final e in saved.entries)
-        e.key: (e.value is bool) ? e.value as bool : (e.value == true),
+    return {
+      for (final topic in _defaultTopics)
+        topic: saved[topic] == null || saved[topic] == true,
     };
-    // Ensure all defaults exist
-    for (final t in _defaultTopics) {
-      normalized[t] = normalized[t] ?? true;
-    }
-    return normalized;
   }
 
-// used fron notifications settings screen
   Future<void> updateTopicSubscription({
     required String topic,
     required bool enabled,
   }) async {
-    final Map<String, bool> current = await getTopicStates();
+    if (!_defaultTopics.contains(topic)) return;
+    final current = await getTopicStates();
     current[topic] = enabled;
     await _localCache.saveMap(StorageKeys.notificationTopics, current);
 
-    if (enabled) {
-      await subscribeTopicSafe(topic);
-      final Map<String, dynamic> langs =
-          _getLanguagesMapForTopicFromHandler(topic);
-      await syncTopicLangSubscriptionsFor(topic, langs);
-    } else {
-      await unsubscribeTopicSafe(topic);
-      await unsubscribeAllLangsForTopic(topic);
-    }
-  }
-
-  Future<void> updateTopicSubscriptions(Set<String> activeTopics) async {
-    final Map<String, bool> current = await getTopicStates();
-    final Set<String> prevActive =
-        current.entries.where((e) => e.value == true).map((e) => e.key).toSet();
-    final Set<String> toUnsub = prevActive.difference(activeTopics);
-    final Set<String> toSub = activeTopics.difference(prevActive);
-    for (final t in toUnsub) {
-      await unsubscribeTopicSafe(t);
-    }
-    // print('Unsubscribed from $toUnsub');
-    for (final t in toSub) {
-      await subscribeTopicSafe(t);
-    }
-    print('Subscribed to ${toSub.toString()}');
-    final Map<String, bool> nextMap = {
-      for (final t in activeTopics) t: true,
-      for (final t in prevActive.difference(activeTopics)) t: false,
-    };
-    await _localCache.saveMap(StorageKeys.notificationTopics, nextMap);
-  }
-
-//subscribes  on every start
-  Future<void> _ensureTopicSubscriptionsInitialized() async {
-    final Map<String, bool> states = await getTopicStates();
-    for (final entry in states.entries) {
-      if (entry.value == true) {
-        final Map<String, dynamic> langs =
-            _getLanguagesMapForTopicFromHandler(entry.key);
-        if (langs.isEmpty) {
-          final String? l = _localCache.getString(StorageKeys.locale);
-          if (l != null && l.isNotEmpty) {
-            await subscribeTopicSafe('${entry.key}-lang-$l');
-          }
-        } else {
-          for (final e in langs.entries) {
-            if (e.value == true) {
-              await subscribeTopicSafe('${entry.key}-lang-${e.key}');
-            }
-          }
+    await _inOrder(topic, () async {
+      if (enabled) {
+        await subscribeTopicSafe(topic);
+        await _applyLanguages(topic, _languagesFor(topic));
+      } else {
+        await unsubscribeTopicSafe(topic);
+        for (final code in {
+          ...languagesCodes.keys,
+          ...?_languageSources[topic]?.call().keys
+        }) {
+          await unsubscribeTopicSafe('$topic-lang-$code');
         }
       }
-    }
-    final String? locale = _localCache.getString(StorageKeys.locale);
-    if (locale != null && locale.isNotEmpty) {
-      await subscribeTopicSafe('general-lang-$locale');
-    }
-  }
-
-  Future<void> _syncAllFeatureLanguageTopics() async {
-    final Map<String, Map<String, dynamic>> topicToLanguages =
-        <String, Map<String, dynamic>>{
-      'songbook': Map<String, dynamic>.from(
-          getIt<SongsUserLanguagesHandler>().languages),
-      'biblestudy': Map<String, dynamic>.from(
-          getIt<BibleStudyUserLanguagesHandler>().languages),
-      'insights': Map<String, dynamic>.from(
-          getIt<InsightsUserLanguagesHandler>().languages),
-      'video': _getLanguagesMapForTopicFromHandler('video'),
-    };
-
-    for (final entry in topicToLanguages.entries) {
-      await syncTopicLangSubscriptionsFor(entry.key, entry.value);
-    }
-  }
-
-  Map<String, dynamic> _getLanguagesMapForTopicFromHandler(String topic) {
-    switch (topic) {
-      case 'songbook':
-        return Map<String, dynamic>.from(
-            getIt<SongsUserLanguagesHandler>().languages);
-      case 'biblestudy':
-        return Map<String, dynamic>.from(
-            getIt<BibleStudyUserLanguagesHandler>().languages);
-      case 'insights':
-        return Map<String, dynamic>.from(
-            getIt<InsightsUserLanguagesHandler>().languages);
-      case 'video':
-        final languages = getIt<VideosUserLanguagesHandler>().languages;
-        if (languages.isEmpty) {
-          // Before the first catalog request there is no saved selection.
-          final locale = _localCache.getString(StorageKeys.locale);
-          if (locale != null && locale.isNotEmpty) return {locale: true};
-        }
-        return Map<String, dynamic>.from(languages);
-      default:
-        return {};
-    }
+    });
   }
 }

@@ -541,7 +541,7 @@ extension FavoriteSongStatusStatePatterns on FavoriteSongStatusState {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? initial,
     TResult Function()? loading,
-    TResult Function(bool isFavorite)? success,
+    TResult Function(int id, bool isFavorite)? success,
     TResult Function(String message)? error,
     required TResult orElse(),
   }) {
@@ -552,7 +552,7 @@ extension FavoriteSongStatusStatePatterns on FavoriteSongStatusState {
       case FavoriteSongStatusLoadingState() when loading != null:
         return loading();
       case GetFavoriteSongStatusSuccessState() when success != null:
-        return success(_that.isFavorite);
+        return success(_that.id, _that.isFavorite);
       case FavoriteSongStatusErrorState() when error != null:
         return error(_that.message);
       case _:
@@ -577,7 +577,7 @@ extension FavoriteSongStatusStatePatterns on FavoriteSongStatusState {
   TResult when<TResult extends Object?>({
     required TResult Function() initial,
     required TResult Function() loading,
-    required TResult Function(bool isFavorite) success,
+    required TResult Function(int id, bool isFavorite) success,
     required TResult Function(String message) error,
   }) {
     final _that = this;
@@ -587,7 +587,7 @@ extension FavoriteSongStatusStatePatterns on FavoriteSongStatusState {
       case FavoriteSongStatusLoadingState():
         return loading();
       case GetFavoriteSongStatusSuccessState():
-        return success(_that.isFavorite);
+        return success(_that.id, _that.isFavorite);
       case FavoriteSongStatusErrorState():
         return error(_that.message);
       case _:
@@ -611,7 +611,7 @@ extension FavoriteSongStatusStatePatterns on FavoriteSongStatusState {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? initial,
     TResult? Function()? loading,
-    TResult? Function(bool isFavorite)? success,
+    TResult? Function(int id, bool isFavorite)? success,
     TResult? Function(String message)? error,
   }) {
     final _that = this;
@@ -621,7 +621,7 @@ extension FavoriteSongStatusStatePatterns on FavoriteSongStatusState {
       case FavoriteSongStatusLoadingState() when loading != null:
         return loading();
       case GetFavoriteSongStatusSuccessState() when success != null:
-        return success(_that.isFavorite);
+        return success(_that.id, _that.isFavorite);
       case FavoriteSongStatusErrorState() when error != null:
         return error(_that.message);
       case _:
@@ -675,8 +675,10 @@ class FavoriteSongStatusLoadingState implements FavoriteSongStatusState {
 /// @nodoc
 
 class GetFavoriteSongStatusSuccessState implements FavoriteSongStatusState {
-  const GetFavoriteSongStatusSuccessState({required this.isFavorite});
+  const GetFavoriteSongStatusSuccessState(
+      {required this.id, required this.isFavorite});
 
+  final int id;
   final bool isFavorite;
 
   /// Create a copy of FavoriteSongStatusState
@@ -692,16 +694,17 @@ class GetFavoriteSongStatusSuccessState implements FavoriteSongStatusState {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is GetFavoriteSongStatusSuccessState &&
+            (identical(other.id, id) || other.id == id) &&
             (identical(other.isFavorite, isFavorite) ||
                 other.isFavorite == isFavorite));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, isFavorite);
+  int get hashCode => Object.hash(runtimeType, id, isFavorite);
 
   @override
   String toString() {
-    return 'FavoriteSongStatusState.success(isFavorite: $isFavorite)';
+    return 'FavoriteSongStatusState.success(id: $id, isFavorite: $isFavorite)';
   }
 }
 
@@ -713,7 +716,7 @@ abstract mixin class $GetFavoriteSongStatusSuccessStateCopyWith<$Res>
           $Res Function(GetFavoriteSongStatusSuccessState) _then) =
       _$GetFavoriteSongStatusSuccessStateCopyWithImpl;
   @useResult
-  $Res call({bool isFavorite});
+  $Res call({int id, bool isFavorite});
 }
 
 /// @nodoc
@@ -728,9 +731,14 @@ class _$GetFavoriteSongStatusSuccessStateCopyWithImpl<$Res>
   /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   $Res call({
+    Object? id = null,
     Object? isFavorite = null,
   }) {
     return _then(GetFavoriteSongStatusSuccessState(
+      id: null == id
+          ? _self.id
+          : id // ignore: cast_nullable_to_non_nullable
+              as int,
       isFavorite: null == isFavorite
           ? _self.isFavorite
           : isFavorite // ignore: cast_nullable_to_non_nullable
